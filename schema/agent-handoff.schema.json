@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pruefstand:agent-handoff:v1",
+  "title": "Pruefstand to agent review handoff",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["handoff_version", "source", "report", "delivery"],
+  "properties": {
+    "handoff_version": { "type": "integer", "const": 1 },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["system", "project", "commit_sha"],
+      "properties": {
+        "system": { "type": "string", "const": "pruefstand" },
+        "project": { "type": "string", "minLength": 1 },
+        "commit_sha": { "type": "string", "pattern": "^[a-fA-F0-9]{7,64}$" },
+        "merge_request_iid": { "type": "string" },
+        "task_id": { "type": "string" }
+      }
+    },
+    "report": { "type": "object" },
+    "delivery": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "human_review_required"],
+      "properties": {
+        "status": { "type": "string", "enum": ["prepared", "delivered"] },
+        "human_review_required": { "type": "boolean", "const": true },
+        "delivered_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}
