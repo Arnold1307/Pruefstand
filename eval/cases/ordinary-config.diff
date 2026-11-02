@@ -1,0 +1,6 @@
+diff --git a/config.py b/config.py
+--- a/config.py
++++ b/config.py
+@@ -0,0 +1,2 @@
++retry_count = 3
++service_name = "claims-api"

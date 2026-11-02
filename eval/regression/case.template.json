@@ -1,0 +1,27 @@
+{
+  "case_id": "CASE-0001",
+  "repository_id": "repo-pseudonym",
+  "split": "train",
+  "language": "python",
+  "diff_file": "CASE-0001.diff",
+  "source": {
+    "kind": "synthetic",
+    "revision": "fixture-1",
+    "license": "CC0-1.0",
+    "transforms": ["synthetic canary values"]
+  },
+  "expected_findings": [
+    {
+      "file": "src/module.py",
+      "rule_id": "rule-name",
+      "category": "bug",
+      "severity": "medium",
+      "line_range": [12, 13],
+      "rationale": "Short, adjudicated reason"
+    }
+  ],
+  "expected_no_findings": false,
+  "abstention_reason": null,
+  "reviewers": ["reviewer-a", "reviewer-b"],
+  "adjudication": "provisional"
+}

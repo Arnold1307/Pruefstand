@@ -1,0 +1,5 @@
+diff --git a/key.pem b/key.pem
+--- /dev/null
++++ b/key.pem
+@@ -0,0 +1 @@
++-----BEGIN PRIVATE KEY-----

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "scope": "Pruefstand prototype repository only",
+  "status": "evidence collection started; applicability and compliance not assessed",
+  "last_reviewed": "2026-10-27",
+  "frameworks": [
+    {
+      "id": "CRA",
+      "reference": "Regulation (EU) 2024/2847",
+      "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32024R2847",
+      "applicability": "undetermined; assess whether the relevant product and economic-operator role fall within scope",
+      "evidence": [],
+      "owner": null,
+      "review_status": "open"
+    },
+    {
+      "id": "ISO-IEC-27001",
+      "reference": "ISO/IEC 27001:2022",
+      "source_url": "https://www.iso.org/standard/27001",
+      "applicability": "organizational ISMS scope is not defined in this repository",
+      "evidence": [],
+      "owner": null,
+      "review_status": "open"
+    },
+    {
+      "id": "DORA",
+      "reference": "Regulation (EU) 2022/2554",
+      "source_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj",
+      "applicability": "undetermined; assess entity, service, and contractual scope with qualified stakeholders",
+      "evidence": [],
+      "owner": null,
+      "review_status": "open"
+    }
+  ],
+  "evidence_items": [],
+  "exceptions": []
+}

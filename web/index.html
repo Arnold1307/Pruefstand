@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Prüfstand · Review-Bericht</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Zum Inhalt springen</a>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Prüfstand Startseite"><span class="brand-icon" aria-hidden="true">P</span>Prüfstand</a>
+    <span class="product-label">Review-Bericht</span>
+    <span class="local-badge"><span aria-hidden="true"></span> Lokal · read-only</span>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">CODE-PRÜFUNG</p>
+        <h1>Befunde, die du<br class="mobile-break"> nachvollziehen kannst.</h1>
+        <p class="lede">Öffne einen Prüfbericht, um Befunde nach Schweregrad zu prüfen. Die Datei wird nur in diesem Browser verarbeitet.</p>
+      </div>
+      <form id="upload-form" class="upload" aria-label="Prüfbericht laden">
+        <button id="choose-file" class="button primary" type="button">JSON-Bericht öffnen</button>
+        <input id="report-file" type="file" accept="application/json,.json" hidden>
+        <span id="file-name" class="file-hint">oder Beispieldaten verwenden</span>
+        <button id="sample-button" class="text-button" type="button">Beispiel laden <span aria-hidden="true">↗</span></button>
+      </form>
+    </section>
+
+    <div id="message" class="message" role="status" aria-live="polite">Lade eine JSON-Datei oder öffne das Beispiel.</div>
+    <section id="report" hidden>
+      <p id="sample-notice" class="sample-notice" role="note" hidden>Fiktive Beispieldaten – keine echten Befunde.</p>
+      <div class="report-heading">
+        <div><p class="eyebrow">AKTUELLER PRÜFLAUF</p><h2 id="project-name">—</h2></div>
+        <div class="commit"><span>COMMIT</span><code id="commit-sha">—</code></div>
+      </div>
+      <div class="stats" aria-label="Zusammenfassung">
+        <div class="stat"><span>Offene Befunde</span><strong id="total-count">0</strong></div>
+        <div class="stat critical"><span>Kritisch</span><strong id="critical-count">0</strong></div>
+        <div class="stat high"><span>Hoch</span><strong id="high-count">0</strong></div>
+        <div class="stat neutral"><span>Regelversion</span><strong id="rule-version">—</strong></div>
+      </div>
+      <div class="toolbar">
+        <div><h2>Befunde <span id="result-count" class="count" aria-live="polite" aria-atomic="true">0</span></h2><p>Offene, nachvollziehbare Hinweise für diesen Commit</p></div>
+        <div class="filter-controls">
+          <label class="filter-label" for="finding-search">Suche
+            <input id="finding-search" type="search" maxlength="200" placeholder="Text, Datei oder ID">
+          </label>
+          <label class="filter-label" for="severity-filter">Schweregrad
+            <select id="severity-filter"><option value="all">Alle</option><option value="critical">Kritisch</option><option value="high">Hoch</option><option value="medium">Mittel</option><option value="low">Niedrig</option><option value="info">Info</option></select>
+          </label>
+          <label class="filter-label" for="category-filter">Kategorie
+            <select id="category-filter"><option value="all">Alle</option><option value="functional">Fachlichkeit</option><option value="bug">Fehler</option><option value="security">Sicherheit</option><option value="tests">Tests</option><option value="architecture">Architektur</option><option value="other">Sonstiges</option></select>
+          </label>
+        </div>
+      </div>
+      <div id="finding-list" class="finding-list"></div>
+      <div id="empty-findings" class="empty" hidden>Keine Befunde für diesen Filter.</div>
+      <section class="feedback-panel" aria-labelledby="feedback-title">
+        <h2 id="feedback-title">Rückmeldung zum Prüfbericht</h2>
+        <p>Bewerte einzelne Befunde. Für „Falsch-Positiv“ und „Unklar“ ist eine kurze Begründung erforderlich. Der Export wird nur auf diesem Gerät erstellt.</p>
+        <p class="feedback-privacy">Bitte keine Zugangsdaten oder personenbezogenen Daten in Begründungen eintragen.</p>
+        <button id="export-feedback" class="button primary" type="button" disabled>Rückmeldung als JSON speichern</button>
+        <p id="feedback-message" class="feedback-message" role="status" aria-live="polite"></p>
+      </section>
+      <p class="footnote">Die Prozentangabe ist keine kalibrierte Wahrscheinlichkeit. Modellantworten sind Vorschläge, kein Verifikationsnachweis. Prüfe Beleg und Änderung im Kontext des Commits.</p>
+    </section>
+    <section class="trust-note"><span class="shield" aria-hidden="true">◇</span><div><strong>Diese Browserseite verarbeitet den geladenen Bericht lokal.</strong><p>Die Seite lädt JSON-Dateien ohne Netzwerkverbindung und speichert keine Änderungen. Ob Quellcode zuvor an ein Modell übermittelt wurde, hängt von der Konfiguration des separaten Prüfablaufs ab.</p></div></section>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>
