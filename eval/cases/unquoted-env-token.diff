@@ -1,0 +1,5 @@
+diff --git a/.env b/.env
+--- /dev/null
++++ b/.env
+@@ -0,0 +1 @@
++ACCESS_TOKEN=synthetic_value_1234567890

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pruefstand:regression-dataset:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dataset_version", "label_policy_version", "cases"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "dataset_version": { "type": "string", "minLength": 1 },
+    "label_policy_version": { "type": "string", "minLength": 1 },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["case_id", "repository_id", "split", "language", "diff_file", "source", "expected_findings", "expected_no_findings", "abstention_reason", "reviewers", "adjudication"],
+        "properties": {
+          "case_id": { "type": "string", "pattern": "^CASE-[A-Za-z0-9-]{1,60}$" },
+          "repository_id": { "type": "string", "minLength": 1 },
+          "split": { "type": "string", "enum": ["train", "validation", "test", "holdout"] },
+          "language": { "type": "string", "minLength": 1 },
+          "diff_file": { "type": "string", "minLength": 1 },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "revision", "license", "transforms"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["public", "synthetic", "authorized-private"] },
+              "revision": { "type": "string", "minLength": 1 },
+              "license": { "type": "string", "minLength": 1 },
+              "transforms": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "expected_findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "rule_id", "category", "severity", "line_range", "rationale"],
+              "properties": {
+                "file": { "type": "string", "minLength": 1 },
+                "rule_id": { "type": "string", "minLength": 1 },
+                "category": { "type": "string", "enum": ["functional", "bug", "security", "tests", "architecture", "other"] },
+                "severity": { "type": "string", "enum": ["critical", "high", "medium", "low", "info"] },
+                "line_range": {
+                  "type": "array",
+                  "prefixItems": [{ "type": "integer", "minimum": 1 }, { "type": "integer", "minimum": 1 }],
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "rationale": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "expected_no_findings": { "type": "boolean" },
+          "abstention_reason": { "type": ["string", "null"], "minLength": 1 },
+          "reviewers": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+          "adjudication": { "type": "string", "enum": ["accepted", "provisional"] }
+        }
+      }
+    }
+  }
+}

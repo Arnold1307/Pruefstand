@@ -1,0 +1,39 @@
+# TODO – Prüfstand (KI-Review-Pipeline)
+
+Quelle: `C:\Develop\SDLC\Projektuebersicht.docx`, Kapitel 8 und 9. Die Nummern entsprechen der Reihenfolge aus Abschnitt 9.3 (1 = zuerst). Die Einordnung ist eine Einschätzung.
+
+Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festgelegt. Die ausführliche Reifegradbewertung und die nächsten Umsetzungsschritte stehen in [`ROADMAP.md`](ROADMAP.md).
+
+## Vorrang aus Kapitel 8
+
+- [ ] An echte Merge Requests anschließen: GitLab-API, LLM-Aufruf, gelabelter Eval-Datensatz, CI-Test in einer isolierten GitLab-Instanz.
+  - Vorbereitet: read-only GitLab-Diffclient, optionaler OpenAI-kompatibler Modellclient, explizite Opt-in-Konfiguration und gehemmte Übergabe bei Secret-Treffern.
+  - Lokal gehärtet: GitLab-Head-SHA wird vor/nach dem Diffabruf geprüft; Rename/Delete/Binary-Diffs abgefangen; Paginierungs- (>20 Seiten) und Größengrenzen (>5 MB) erzwungen; `_NoRedirect` blockiert Weiterleitungen; HTTP-Fehler melden keine Tokens/URLs; Regressionstreffer müssen denselben Dateipfad haben; Credential-Namen mit Präfix wie `payment_token` werden erkannt. Regression-Manifest, Scorer, Runner und Schemata sind vollständig synchronisiert. Alle 73 Tests bestehen auf den beiden gepinnten CI-Python-Images (3.12.15/3.15.1); der Host selbst hat keine Python-Runtime.
+  - Offen: Live-MR und Modellprovider in isolierter GitLab-Instanz testen; unabhängigen lizenzierten Eval-Datensatz sammeln; CI-Job und Pipeline in einem isolierten GitLab-Testprojekt validieren.
+
+## 1. Befund-Rückkanal und Team-Regeln
+
+- [ ] Befunde an den Agenten zurückmelden (Prüfstand → Flightdeck / ACTOR). Diese Übergabe fehlt bisher.
+  - Vorbereitet: versioniertes Handoff-Artefakt unter `schema/agent-handoff.schema.json`; die Review-Oberfläche exportiert menschliche Entscheidungen nach `schema/review-feedback.schema.json`, `pruefstand-feedback` validiert und normalisiert den Export lokal.
+  - Offen: ACTOR/Flightdeck haben noch keinen Receiver-Vertrag; Empfangs-API, Authentisierung und kontrollierte Übergabe mit den Teams abstimmen.
+- [ ] Team-Regeln aus der Skill-Plattform und die OpenWiki-Doku als Prüfkontext einbinden, z. B. „Zahlungsdaten nie loggen“.
+  - Vorbereitet: lesender Adapter für die Company Skill Platform (`/api/skills/search`), company-mcp-MCP (`skill_search`/`load_skill`) und lokaler OpenWiki-Markdown-Leser.
+  - Offen: URL, Tenant/Projekt, Token und OpenWiki-Verzeichnis sicher konfigurieren und gegen die echten Dienste vertraglich prüfen.
+- [ ] Wiederkehrende Befunde als Regelvorschlag an die Skill-Plattform übergeben.
+  - Vorbereitet: `pruefstand-rule-proposals` erstellt Entwürfe ab Vorkommen über mehrere Projekte.
+  - Offen: Skill-Plattform bietet im vorliegenden Vertrag keinen geprüften Vorschlags-Receiver; bis dahin nur menschlich geprüfte Exportdateien.
+
+## 3. Sicherheits- und Compliance-Schicht
+
+- [ ] SAST, Dependency-Scan, SBOM, Lizenzprüfung und Threat-Modeling pro Feature ergänzen. Secret-Scan ist schon vorhanden.
+  - Vorbereitet: GitLab-SAST-/Dependency-Scanning-v2-Vorlagen, CycloneDX-SBOM-Job und Threat-Model-Vorlage. Ein Feedback-Feature-Modell ist als Draft unter `security/FEATURE_THREAT_MODEL_FEEDBACK.md` erstellt; lokaler SBOM-Generator und offline Trivy-Secret/Lizenz-Check wurden ausgeführt.
+  - Offen: unterstützte Lockfiles/Abhängigkeitsauflösung und Projektlizenz klären; Abdeckung, Lizenzbefunde und Scannerverfügbarkeit in der Ziel-GitLab-Instanz validieren.
+- [ ] Nachweise für CRA, ISO 27001 und DORA an einer Stelle sammeln.
+  - Vorbereitet: `security/evidence-register.json` mit offenem Status, Quellenreferenzen und Ablagefeldern.
+  - Offen: Geltungsbereich und Anwendbarkeit mit zuständigen Stellen klären, echte Nachweise sammeln und verantwortliche Prüfer benennen. Der Registerstart ist keine Konformitätsaussage.
+
+## 4. Gemeinsame Agenten-Evaluation
+
+- [ ] Eval-Datensatz so aufbauen, dass er als Basis für Regressionsläufe bei Modell- und Skill-Wechsel dient.
+  - Vorbereitet: repository-getrenntes Fallformat, Metadaten für Modell/Prompt/Regeln/Skills, Zeilenbereichs-Matching und Präzisions-/Recall-/Wilson-Auswertung; synchronisierte Schemata und Vorlagen mit Versionierung und Provenienz.
+  - Offen: lizenzierte Fälle unabhängig doppelt labeln und adjudizieren; Holdout getrennt halten. Im Repository sind weiterhin nur zehn synthetische Smoke-Fälle.

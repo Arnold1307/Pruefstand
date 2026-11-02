@@ -1,0 +1,34 @@
+{
+  "schema_version": 2,
+  "project": "versicherung/claims-api",
+  "commit_sha": "6dc7a031c983ea5d",
+  "rule_version": "2026.10",
+  "findings": [
+    {
+      "id": "PS-184",
+      "rule_id": "claim-empty-number",
+      "file": "src/claims/ClaimService.java",
+      "line": 87,
+      "category": "bug",
+      "severity": "high",
+      "confidence": 0.94,
+      "title": "Fehler bei leerer Schadennummer",
+      "explanation": "Der Datenbankaufruf wird auch bei einer leeren Schadennummer ausgeführt. Dadurch kann eine nicht zugeordnete Schadenmeldung gespeichert werden.",
+      "evidence": "Der Test ClaimServiceTest.emptyClaimNumber schlägt mit dem aktuellen Commit fehl.",
+      "status": "open"
+    },
+    {
+      "id": "PS-185",
+      "rule_id": "authorization-check",
+      "file": "src/claims/ClaimController.java",
+      "line": 42,
+      "category": "security",
+      "severity": "medium",
+      "confidence": 0.82,
+      "title": "Berechtigungsprüfung am Detail-Endpunkt verifizieren",
+      "explanation": "Im Controller ist keine Prüfung auf die Berechtigung des angemeldeten Sachbearbeiters sichtbar. Prüfe, ob die Service-Schicht die Objektberechtigung erzwingt.",
+      "evidence": "Manueller Nachweis erforderlich: Prüfen, ob die Service-Schicht die Objektberechtigung erzwingt.",
+      "status": "open"
+    }
+  ]
+}

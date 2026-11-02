@@ -1,0 +1,21 @@
+[project]
+name = "pruefstand-prototype"
+version = "0.3.0"
+description = "Read-only prototype for diff scanning and structured review integrations"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+pruefstand = "pruefstand.cli:main"
+pruefstand-scan = "pruefstand.scan_cli:main"
+pruefstand-eval = "pruefstand.eval_cli:main"
+pruefstand-integrated = "pruefstand.integrated_cli:main"
+pruefstand-sbom = "pruefstand.security_cli:main"
+pruefstand-regression-eval = "pruefstand.regression_eval:main"
+pruefstand-regression-run = "pruefstand.regression_run_cli:main"
+pruefstand-handoff = "pruefstand.handoff_cli:main"
+pruefstand-feedback = "pruefstand.feedback_cli:main"
+pruefstand-rule-proposals = "pruefstand.proposal_cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

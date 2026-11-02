@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "dataset_kind": "synthetic_smoke_only",
+  "cases": [
+    { "name": "quoted-credential", "diff": "quoted-credential.diff", "expected_rule_ids": ["credential-assignment"] },
+    { "name": "unquoted-env-token", "diff": "unquoted-env-token.diff", "expected_rule_ids": ["credential-assignment"] },
+    { "name": "private-key-header", "diff": "private-key-header.diff", "expected_rule_ids": ["private-key"] },
+    { "name": "github-token-shape", "diff": "github-token-shape.diff", "expected_rule_ids": ["github-token"] },
+    { "name": "google-key-shape", "diff": "google-key-shape.diff", "expected_rule_ids": ["google-api-key"] },
+    { "name": "aws-key-id-shape", "diff": "aws-key-id-shape.diff", "expected_rule_ids": ["aws-access-key"] },
+    { "name": "placeholder-only", "diff": "placeholder-only.diff", "expected_rule_ids": [] },
+    { "name": "deleted-secret-only", "diff": "deleted-secret-only.diff", "expected_rule_ids": [] },
+    { "name": "context-secret-only", "diff": "context-secret-only.diff", "expected_rule_ids": [] },
+    { "name": "ordinary-config", "diff": "ordinary-config.diff", "expected_rule_ids": [] }
+  ]
+}
