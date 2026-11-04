@@ -11,6 +11,12 @@ Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festge
   - Lokal gehärtet: GitLab-Head-SHA wird vor/nach dem Diffabruf geprüft; Rename/Delete/Binary-Diffs abgefangen; Paginierungs- (>20 Seiten) und Größengrenzen (>5 MB) erzwungen; `_NoRedirect` blockiert Weiterleitungen; HTTP-Fehler melden keine Tokens/URLs; Regressionstreffer müssen denselben Dateipfad haben; Credential-Namen mit Präfix wie `payment_token` werden erkannt. Regression-Manifest, Scorer, Runner und Schemata sind vollständig synchronisiert. Alle 73 Tests bestehen auf den beiden gepinnten CI-Python-Images (3.12.15/3.15.1); der Host selbst hat keine Python-Runtime.
   - Offen: Live-MR und Modellprovider in isolierter GitLab-Instanz testen; unabhängigen lizenzierten Eval-Datensatz sammeln; CI-Job und Pipeline in einem isolierten GitLab-Testprojekt validieren.
 
+## PR-Agent-Angleichung (v0.4.0)
+
+- [x] Befehlsmodell nach PR-Agent: `pruefstand-agent review|describe|improve|ask`, TOML-Konfiguration und -Prompts, read-only Provider (GitLab, lokaler Diff), Diff-Kompression mit Zeilennummern, Markdown-/JSON-Ausgabe. Alle Gates (Secret-Scan zuerst, doppelte Modellfreigabe, Zeilenanker) gelten weiter.
+- [ ] Modellpfad der vier Werkzeuge gegen einen freigegebenen Provider und ein isoliertes GitLab-Testprojekt prüfen; Prompts über das Regressionseval vergleichen.
+- [ ] Bewusst offen, braucht Receiver-Vertrag und Security-Review: Veröffentlichen als MR-Kommentar (`publish_output`), Webhook-Betrieb, `/update_changelog`, Auto-Labels, übernehmbare Vorschläge.
+
 ## 1. Befund-Rückkanal und Team-Regeln
 
 - [ ] Befunde an den Agenten zurückmelden (Prüfstand → Flightdeck / ACTOR). Diese Übergabe fehlt bisher.

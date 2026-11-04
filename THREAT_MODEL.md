@@ -37,6 +37,14 @@ GitLab MR API (read-only) → local secret scan ── possible secret → JSON 
 
 This path runs only through explicit environment configuration. It blocks model submission when a secret indicator appears in added, removed, or context lines. The heuristic is not a guarantee. No path writes to GitLab or an agent service.
 
+v0.4.0 agent CLI (`pruefstand-agent`, PR-Agent-style commands) uses the same gates and adds these controls:
+
+- **Token exfiltration via MR URL:** `--mr_url` must start with `PRUEFSTAND_GITLAB_URL`; a token is never sent to a host taken from the argument.
+- **Self-configuration by an MR:** `.pruefstand.toml` can only change known, non-secret keys (prompt extras, limits, ignore globs). It cannot enable the model, set endpoints or enable publishing. The CI job passes an empty `--config`, so the MR checkout's file is ignored there. Note: `ignore_globs` and `extra_instructions` shape what the model sees; treat repository-level config as untrusted outside CI too.
+- **Additional untrusted input:** MR title, description and `ask` questions are checked for secret indicators before transfer and marked as untrusted data in the prompt.
+- **Model output:** findings and suggestions must anchor to added lines, use allowed values and contain no secret indicators, otherwise they are dropped; Markdown output HTML-escapes model text.
+- **Partial review visibility:** files dropped by compression or `ignore_globs` are named in the result notes.
+
 ## Threats and controls
 
 | Threat / attacker | Path and impact | Current controls | Remaining risk / required action |

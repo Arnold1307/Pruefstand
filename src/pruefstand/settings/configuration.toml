@@ -1,0 +1,55 @@
+# Standardkonfiguration des Prüfstand-Agenten (angelehnt an PR-Agents configuration.toml).
+#
+# Reihenfolge der Überschreibung: diese Datei -> .pruefstand.toml (oder --config)
+# -> CLI-Argumente der Form --abschnitt.schluessel=wert.
+# Unbekannte Abschnitte/Schlüssel werden abgelehnt. Modellfreigabe, Tokens und
+# Endpunkte stehen bewusst NICHT hier, sondern nur in geschützten
+# Umgebungsvariablen (siehe README, "Opt-in integrations").
+
+[config]
+# Sprache der Modellantworten und Ausgaben.
+response_language = "de"
+# Zeichenbudget für den komprimierten Diff im Prompt (PR-Kompression).
+max_model_chars = 200000
+# Ausgabeformat der Agenten-CLI: "markdown" oder "json".
+output_format = "markdown"
+# Ergebnisse in GitLab veröffentlichen? Im Prototyp gesperrt: true wird abgelehnt.
+publish_output = false
+# Regel-Versionslabel für Berichte.
+rule_version = "prototype-1"
+
+[pr_reviewer]
+# Aufwandsschätzung 1–5 ausgeben.
+require_estimate_effort = true
+# Hinweis, ob relevante Tests im Diff enthalten sind.
+require_tests_review = true
+# Eigener Abschnitt zu Sicherheitsbedenken.
+require_security_review = true
+# Höchstzahl modellgestützter Befunde (lokale Secret-Funde zählen nicht mit).
+num_max_findings = 5
+# Stil- und Formatbefunde sind standardmäßig aus (CLAUDE.md).
+include_style_findings = false
+# Zusätzliche Team-Anweisungen für das Modell.
+extra_instructions = ""
+
+[pr_description]
+# Titelvorschlag erzeugen (nur als Text, der MR-Titel wird nie geändert).
+generate_title = true
+# Datei-Walkthrough ausgeben.
+enable_walkthrough = true
+extra_instructions = ""
+
+[pr_code_suggestions]
+num_code_suggestions = 4
+# Nur Verbesserungen mit funktionaler Wirkung, keine Stilvorschläge.
+focus_only_on_problems = true
+extra_instructions = ""
+
+[pr_questions]
+extra_instructions = ""
+
+[pr_compression]
+# Dateien, die nur gelöscht werden, nicht in den Prompt aufnehmen.
+skip_deleted_files = true
+# Glob-Muster für Dateien, die nie an das Modell gehen (zusätzlich zu Secrets).
+ignore_globs = ["*.lock", "package-lock.json", "*.min.js", "*.svg", "*.png", "*.jpg"]
