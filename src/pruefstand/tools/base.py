@@ -96,7 +96,7 @@ class BaseTool:
             return False
         return True
 
-    def ask_model(self, **instruction_values: Any) -> dict[str, Any]:
+    def ask_model(self, prompt_key: str = "instructions", **instruction_values: Any) -> dict[str, Any]:
         assert self.handler is not None and self.compressed is not None
         section = self.settings.section(self.section) if self.section else {}
         omitted = ""
@@ -111,7 +111,7 @@ class BaseTool:
                                  target_branch=self.mr.target_branch or "-",
                                  context=json.dumps(self._context, ensure_ascii=False),
                                  diff=self.compressed.text, omitted=omitted),
-            self.settings.render(self.section, "instructions",
+            self.settings.render(self.section, prompt_key,
                                  extra_instructions=section.get("extra_instructions", ""),
                                  **instruction_values),
         ])

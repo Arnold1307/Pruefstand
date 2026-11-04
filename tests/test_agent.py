@@ -227,6 +227,54 @@ class ToolTests(unittest.TestCase):
         offline = run_command("improve", MR, self.settings, None, context_loader=no_context)
         self.assertEqual(offline.data["suggestions"], [])
 
+    def test_improve_self_reflection_scores_filters_and_sorts(self):
+        base = {"file": "src/pay.py", "start_line": 11, "end_line": 11, "label": "possible bug",
+                "existing_code": "if amount < 0:", "improved_code": "if amount <= 0:"}
+        suggestions = {"suggestions": [{**base, "summary": "A"}, {**base, "summary": "B"}, {**base, "summary": "C"}]}
+        scores = {"scores": [{"index": 0, "score": 3, "why": "ok"}, {"index": 1, "score": 0, "why": "falsch"},
+                             {"index": 2, "score": 9, "why": "wichtig"}, {"index": 7, "score": 10}]}
+
+        class TwoStep(FakeHandler):
+            def chat(self, system, user):
+                self.calls.append((system, user))
+                return suggestions if len(self.calls) == 1 else scores
+
+        handler = TwoStep(None)
+        result = run_command("improve", MR, self.settings, handler, context_loader=no_context)
+        self.assertEqual(len(handler.calls), 2)
+        self.assertIn('"summary": "A"', handler.calls[1][1])
+        self.assertEqual([(s["summary"], s["score"]) for s in result.data["suggestions"]], [("C", 9), ("A", 3)])
+        self.assertIn("9/10", result.markdown)
+        no_reflect = load_settings(overrides=parse_overrides(["--pr_code_suggestions.self_reflection=false"]))
+        handler = TwoStep(None)
+        run_command("improve", MR, no_reflect, handler, context_loader=no_context)
+        self.assertEqual(len(handler.calls), 1)
+
+    def test_describe_uses_configured_labels(self):
+        settings = load_settings(overrides=parse_overrides(["--pr_description.custom_labels=Bugfix,Payments"]))
+        handler = FakeHandler({"title": "T", "type": ["Payments", "Feature"], "description": "D", "files": []})
+        result = run_command("describe", MR, settings, handler, context_loader=no_context)
+        self.assertEqual(result.data["description"]["type"], ["Payments"])
+        self.assertIn("Bugfix, Payments", handler.calls[0][1])
+        with self.assertRaises(ConfigError):
+            load_settings(overrides=parse_overrides(["--pr_description.custom_labels="]))
+
+    def test_update_changelog_draft(self):
+        offline = run_command("changelog", MR, self.settings, None, context_loader=no_context)
+        self.assertEqual(offline.data["changelog"]["entries"], ["Negative Beträge"])
+        handler = FakeHandler({"section": "Fixed", "entries": ["- Negative Beträge werden abgelehnt",
+                                                               'api_key = "abcdefghijklmnop"']})
+        result = run_command("update_changelog", MR, self.settings, handler, context_loader=no_context)
+        self.assertEqual(result.data["changelog"], {"section": "Fixed",
+                                                    "entries": ["Negative Beträge werden abgelehnt"]})
+        self.assertIn("### Fixed", result.markdown)
+        self.assertIn("1 Changelog-Eintrag", result.markdown)
+
+    def test_help_lists_all_commands(self):
+        result = run_command("help", MR, self.settings, None)
+        for name in ("review", "describe", "improve", "ask", "update_changelog"):
+            self.assertIn(f"`{name}`", result.markdown)
+
     def test_ask(self):
         handler = FakeHandler({"answer": "Es fehlt ein Test für 0."})
         result = run_command("ask", MR, self.settings, handler, args=["Was", "fehlt?"], context_loader=no_context)
@@ -258,6 +306,11 @@ class AgentCliTests(unittest.TestCase):
             code, _, err = self.run_cli(base + ["--config.publish_output=true", "review"])
             self.assertEqual(code, 2)
             self.assertIn("never writes", err)
+
+    def test_help_needs_no_merge_request_source(self):
+        code, out, _ = self.run_cli(["help"])
+        self.assertEqual(code, 0)
+        self.assertIn("update_changelog", out)
 
     def test_missing_source_configuration_fails_cleanly(self):
         code, _, err = self.run_cli(["review"])

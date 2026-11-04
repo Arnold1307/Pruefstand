@@ -1,6 +1,6 @@
 # Prüfstand prototype
 
-Read-only prototype v0.4.0 for scanning added lines in unified diffs, validating structured review reports, and viewing reports. A PR-Agent-style command CLI (`review`, `describe`, `improve`, `ask`) wraps these building blocks. Opt-in adapters can read GitLab merge-request diffs, load team rules from company-mcp/OpenWiki, and call an OpenAI-compatible model. Integrations are disabled by default. The project still does not post merge-request comments, send agent feedback, publish skill changes, or execute submitted code. Findings in the sample are illustrative.
+Read-only prototype v0.4.0 for scanning added lines in unified diffs, validating structured review reports, and viewing reports. A PR-Agent-style command CLI (`review`, `describe`, `improve`, `ask`, `update_changelog`, `help`) wraps these building blocks. Opt-in adapters can read GitLab merge-request diffs, load team rules from company-mcp/OpenWiki, and call an OpenAI-compatible model. Integrations are disabled by default. The project still does not post merge-request comments, send agent feedback, publish skill changes, or execute submitted code. Findings in the sample are illustrative.
 
 ## Requirements
 
@@ -24,7 +24,7 @@ docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=25
 
 The suite also checks static frontend contracts (document language, accessible controls, responsive/focus CSS, and safe text rendering).
 
-All 92 tests pass on both Python 3.12.15 and 3.15.1, using the exact pinned
+All 98 tests pass on both Python 3.12.15 and 3.15.1, using the exact pinned
 Docker image digests from `.gitlab-ci.yml`, with the project mounted read-only
 and container networking disabled. The host has no Python runtime. A live
 GitLab pipeline and its runner controls have not been exercised here.
@@ -62,6 +62,8 @@ results are written to stdout or a file and are **never posted** to GitLab
 | `describe` | `/describe` | type guess and per-file walkthrough with +/- counts | title suggestion, type, summary, per-file summaries (MR title/description are not changed) |
 | `improve` | `/improve` | – (note only) | code suggestions anchored to added lines, not applied |
 | `ask "<Frage>"` | `/ask` | – (note only) | answer based on diff and context |
+| `update_changelog` | `/update_changelog` | MR title as draft entry | Keep-a-Changelog draft (file not changed) |
+| `help` | `/help` | command overview | – |
 
 ```powershell
 $env:PYTHONPATH = "src"
@@ -102,9 +104,24 @@ context blocks model transfer; the model is used only with
 that cite a non-added line, use unsupported values or contain secret
 indicators are dropped and counted in the notes.
 
-Not adopted from PR-Agent: comment/webhook publishing, auto-labels, changelog
-updates, committable suggestions, LiteLLM (dependency) and YAML model output
-(JSON is parsed with the standard library).
+**Self-reflection (`improve`).** As in PR-Agent, a second model call scores each
+validated suggestion 0–10; suggestions below
+`pr_code_suggestions.suggestions_score_threshold` (default `1`) are dropped and
+the rest are sorted by score. Unscored suggestions stay visible as unscored.
+Disable with `--pr_code_suggestions.self_reflection=false`.
+
+**Labels and changelog.** `describe` restricts type/label suggestions to
+`pr_description.custom_labels`; they are only displayed, never set on the MR.
+`update_changelog` renders a Keep-a-Changelog draft (without a model: the MR
+title); `CHANGELOG.md` is never modified. `help` lists all commands and needs no
+MR source.
+
+**Review UI.** `web/index.html` also accepts `--format json review` output and
+displays its embedded schema-v2 report.
+
+Not adopted from PR-Agent: comment/webhook publishing, setting labels,
+committing changelog entries, committable suggestions, LiteLLM (dependency) and
+YAML model output (JSON is parsed with the standard library).
 
 ## Run the smoke eval
 
