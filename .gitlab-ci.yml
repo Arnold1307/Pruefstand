@@ -24,6 +24,8 @@ security-sbom:
   stage: test
   script:
     - python -m pruefstand.security_cli --output security/pruefstand-sbom.cdx.json
+    - python -m pruefstand.security_cli --validate --output security/pruefstand-sbom.cdx.json
+    - python -m pruefstand.security_cli --license-check --output security/pruefstand-sbom.cdx.json
   artifacts:
     when: always
     expire_in: 30 days
@@ -31,6 +33,11 @@ security-sbom:
       - security/pruefstand-sbom.cdx.json
     reports:
       cyclonedx: security/pruefstand-sbom.cdx.json
+
+threat-model-gate:
+  stage: test
+  script:
+    - python -m pruefstand.threat_model_gate --model security/FEATURE_THREAT_MODEL_FEEDBACK.md
 
 unit-and-smoke-eval:
   stage: test

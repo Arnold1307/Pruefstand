@@ -1,14 +1,19 @@
-"""Wrap a validated report in the versioned agent-handoff contract."""
+"""Wrap a validated report in the versioned agent-handoff contract and optionally dispatch to ACTOR."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import re
+import os
 import sys
 from pathlib import Path
 
-from .report import ReportError, validate_report
+from .handoff import HandoffDeliveryError, create_handoff, deliver_handoff
+from .report import ReportError
+
+
+def _dead_letter_path(output: Path) -> Path:
+    return output.with_name(output.name + ".dead-letter.json")
 
 
 def main() -> int:
@@ -17,20 +22,44 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--merge-request-iid")
     parser.add_argument("--task-id")
+    parser.add_argument("--deliver-url", help="HTTP URL to POST agent-handoff.json to (e.g. ACTOR endpoint)")
+    parser.add_argument("--actor-url", help="Alias for --deliver-url")
+    parser.add_argument("--expected-head-sha", help="Reject delivery when this SHA differs from source.commit_sha")
+    parser.add_argument("--max-attempts", type=int, default=3, help="Total delivery attempts (minimum 1)")
     args = parser.parse_args()
+
+    handoff = None
     try:
-        report = validate_report(json.loads(args.report.read_text(encoding="utf-8")))
-        if args.merge_request_iid and not re.fullmatch(r"[1-9][0-9]*", args.merge_request_iid):
-            raise ValueError("merge request IID must be a positive integer")
-        source = {"system": "pruefstand", "project": report["project"], "commit_sha": report["commit_sha"]}
-        if args.merge_request_iid:
-            source["merge_request_iid"] = args.merge_request_iid
-        if args.task_id:
-            source["task_id"] = args.task_id
-        handoff = {"handoff_version": 1, "source": source, "report": report,
-                   "delivery": {"status": "prepared", "human_review_required": True}}
+        report_data = json.loads(args.report.read_text(encoding="utf-8"))
+        handoff = create_handoff(
+            report_data=report_data,
+            merge_request_iid=args.merge_request_iid,
+            task_id=args.task_id,
+        )
+
+        deliver_url = args.deliver_url or args.actor_url or os.environ.get("PRUEFSTAND_ACTOR_URL")
+        if deliver_url:
+            deliver_handoff(
+                handoff,
+                deliver_url,
+                expected_head_sha=args.expected_head_sha,
+                max_attempts=args.max_attempts,
+                token=os.environ.get("PRUEFSTAND_ACTOR_TOKEN"),
+            )
+
         args.output.write_text(json.dumps(handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    except (OSError, UnicodeError, json.JSONDecodeError, ReportError, ValueError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError, ReportError, ValueError, HandoffDeliveryError) as exc:
+        if (
+            isinstance(exc, HandoffDeliveryError)
+            and isinstance(handoff, dict)
+            and handoff.get("delivery", {}).get("status") == "dead_letter"
+        ):
+            try:
+                dead_path = _dead_letter_path(args.output)
+                dead_path.write_text(json.dumps(handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                exc.dead_letter_path = str(dead_path)
+            except OSError:
+                print("pruefstand-handoff: failed to write dead-letter artifact", file=sys.stderr)
         print(f"pruefstand-handoff: {exc}", file=sys.stderr)
         return 2
     return 0
