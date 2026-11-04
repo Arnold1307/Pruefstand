@@ -37,15 +37,25 @@ extra_instructions = ""
 generate_title = true
 # Datei-Walkthrough ausgeben.
 enable_walkthrough = true
+# Erlaubte Typ-/Label-Vorschläge (werden nur angezeigt, nie am MR gesetzt).
+custom_labels = ["Bugfix", "Feature", "Tests", "Refactoring", "Dokumentation", "Konfiguration", "Sonstiges"]
 extra_instructions = ""
 
 [pr_code_suggestions]
 num_code_suggestions = 4
 # Nur Verbesserungen mit funktionaler Wirkung, keine Stilvorschläge.
 focus_only_on_problems = true
+# Zweiter Modellaufruf bewertet jeden Vorschlag mit 0–10 (Self-Reflection).
+self_reflection = true
+# Vorschläge unter diesem Wert werden verworfen.
+suggestions_score_threshold = 1
 extra_instructions = ""
 
 [pr_questions]
+extra_instructions = ""
+
+[pr_update_changelog]
+# Nur Entwurf: CHANGELOG.md wird nie geändert.
 extra_instructions = ""
 
 [pr_compression]

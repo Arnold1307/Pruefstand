@@ -6,7 +6,8 @@ from .ai_handler import AiHandler
 from .config import Settings
 from .git_providers import MergeRequest
 from .integrations import configured_context
-from .tools import PRCodeSuggestions, PRDescription, PRQuestions, PRReviewer, ToolResult
+from .markdown import render_help
+from .tools import PRCodeSuggestions, PRDescription, PRQuestions, PRReviewer, PRUpdateChangelog, ToolResult
 from .tools.base import BaseTool, ContextLoader
 
 COMMANDS: dict[str, type[BaseTool]] = {
@@ -14,20 +15,36 @@ COMMANDS: dict[str, type[BaseTool]] = {
     "describe": PRDescription,
     "improve": PRCodeSuggestions,
     "ask": PRQuestions,
+    "update_changelog": PRUpdateChangelog,
 }
-ALIASES = {"review_pr": "review", "describe_pr": "describe", "improve_code": "improve", "answer": "ask"}
+PURPOSES = {
+    "review": "Strukturiertes Review: Aufwand, Tests, Sicherheit, belegte Befunde (schema-v2-Bericht)",
+    "describe": "Titelvorschlag, Typ/Labels, Zusammenfassung und Datei-Walkthrough",
+    "improve": "Code-Vorschläge zu hinzugefügten Zeilen, mit Self-Reflection-Bewertung",
+    "ask": "Frage zum MR beantworten: ask \"<Frage>\"",
+    "update_changelog": "Changelog-Entwurf (CHANGELOG.md wird nicht geändert)",
+    "help": "Diese Übersicht",
+}
+ALIASES = {"review_pr": "review", "describe_pr": "describe", "improve_code": "improve", "answer": "ask",
+           "changelog": "update_changelog"}
 
 
 def resolve_command(command: str) -> str:
     name = command.strip().lstrip("/").lower()
     name = ALIASES.get(name, name)
-    if name not in COMMANDS:
-        raise ValueError(f"unknown command {command!r}; available: {', '.join(COMMANDS)}")
+    if name not in COMMANDS and name != "help":
+        raise ValueError(f"unknown command {command!r}; available: {', '.join([*COMMANDS, 'help'])}")
     return name
+
+
+def help_text() -> str:
+    return render_help(list(PURPOSES.items()))
 
 
 def run_command(command: str, mr: MergeRequest, settings: Settings, handler: AiHandler | None,
                 *, args: list[str] | None = None,
                 context_loader: ContextLoader = configured_context) -> ToolResult:
-    tool = COMMANDS[resolve_command(command)]
-    return tool(mr, settings, handler, context_loader=context_loader, args=args).run()
+    name = resolve_command(command)
+    if name == "help":
+        return ToolResult("help", {"commands": PURPOSES}, help_text(), False)
+    return COMMANDS[name](mr, settings, handler, context_loader=context_loader, args=args).run()

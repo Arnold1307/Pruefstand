@@ -1,6 +1,6 @@
 """PR-Agent-style CLI: ``pruefstand-agent --mr_url <URL> review``.
 
-Commands: review, describe, improve, ask "<Frage>". Settings can be changed
+Commands: review, describe, improve, ask "<Frage>", update_changelog, help. Settings can be changed
 with ``--section.key=value`` (e.g. ``--pr_reviewer.num_max_findings=3``).
 Results are written to stdout or ``--output``; nothing is posted to GitLab.
 """
@@ -12,7 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-from .agent import COMMANDS, resolve_command, run_command
+from .agent import COMMANDS, help_text, resolve_command, run_command
 from .ai_handler import handler_from_env
 from .config import ConfigError, default_config_path, load_settings, parse_overrides
 from .git_providers import GitLabProvider, GitProvider, LocalDiffProvider
@@ -39,7 +39,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--format", choices=("markdown", "json"), help="override config.output_format")
     parser.add_argument("--fail-on-findings", action="store_true",
                         help="review: exit code 1 when the report contains findings")
-    parser.add_argument("command", help=f"one of: {', '.join(COMMANDS)}")
+    parser.add_argument("command", help=f"one of: {', '.join([*COMMANDS, 'help'])}")
     parser.add_argument("args", nargs="*", help="command arguments, e.g. the question for ask")
     return parser
 
@@ -64,6 +64,9 @@ def main(argv: list[str] | None = None) -> int:
     args, extra = parser.parse_known_args(argv)
     try:
         command = resolve_command(args.command)
+        if command == "help":
+            sys.stdout.write(help_text())
+            return 0
         settings = load_settings(args.config or default_config_path(), parse_overrides(extra))
         output_format = args.format or settings.get("config", "output_format")
         mr = _provider(args, parser).get_merge_request()

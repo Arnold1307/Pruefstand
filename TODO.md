@@ -14,8 +14,9 @@ Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festge
 ## PR-Agent-Angleichung (v0.4.0)
 
 - [x] Befehlsmodell nach PR-Agent: `pruefstand-agent review|describe|improve|ask`, TOML-Konfiguration und -Prompts, read-only Provider (GitLab, lokaler Diff), Diff-Kompression mit Zeilennummern, Markdown-/JSON-Ausgabe. Alle Gates (Secret-Scan zuerst, doppelte Modellfreigabe, Zeilenanker) gelten weiter.
-- [ ] Modellpfad der vier Werkzeuge gegen einen freigegebenen Provider und ein isoliertes GitLab-Testprojekt prüfen; Prompts über das Regressionseval vergleichen.
-- [ ] Bewusst offen, braucht Receiver-Vertrag und Security-Review: Veröffentlichen als MR-Kommentar (`publish_output`), Webhook-Betrieb, `/update_changelog`, Auto-Labels, übernehmbare Vorschläge.
+- [ ] Modellpfad der Werkzeuge (inkl. Self-Reflection) gegen einen freigegebenen Provider und ein isoliertes GitLab-Testprojekt prüfen; Prompts über das Regressionseval vergleichen.
+- [x] Self-Reflection-Bewertung für `improve`, konfigurierbare Label-Vorschläge in `describe`, `update_changelog` als Entwurf, `help`; Review-Oberfläche lädt `review`-JSON des Agenten.
+- [ ] Bewusst offen, braucht Receiver-Vertrag und Security-Review: Veröffentlichen als MR-Kommentar (`publish_output`), Webhook-Betrieb, Labels am MR setzen, Changelog committen, übernehmbare Vorschläge.
 
 ## 1. Befund-Rückkanal und Team-Regeln
 
