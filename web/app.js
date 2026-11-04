@@ -95,9 +95,16 @@ function drawFindings() {
   $("empty-findings").hidden = items.length !== 0;
 }
 
+// Accept `pruefstand-agent --format json review` output: its "report" field is a schema-v2 report.
+function unwrapAgentResult(raw) {
+  if (raw && typeof raw === "object" && !Array.isArray(raw) && raw.tool === "review"
+      && raw.report && typeof raw.report === "object" && !Array.isArray(raw.report)) return raw.report;
+  return raw;
+}
+
 function showReport(raw, isSample = false) {
   try {
-    currentReport = validateReport(raw);
+    currentReport = validateReport(unwrapAgentResult(raw));
     feedback = new Map();
     $("export-feedback").disabled = true;
     $("feedback-message").textContent = "";

@@ -12,7 +12,6 @@ from ..integrations import IntegrationError
 from ..markdown import render_description
 from .base import BaseTool, InvalidModelItem, ToolResult, safe_text
 
-TYPES = ("Bugfix", "Feature", "Tests", "Refactoring", "Dokumentation", "Konfiguration", "Sonstiges")
 _DOC = re.compile(r"\.(md|rst|adoc|txt)$|(^|/)docs?/", re.IGNORECASE)
 _TEST = re.compile(r"(^|/)(tests?|spec)(/|$)|test_|_test\.|Test\.|\.spec\.")
 _CONFIG = re.compile(r"\.(ya?ml|toml|ini|cfg|json|properties|env\.example)$|(^|/)Dockerfile$|\.gitlab-ci", re.IGNORECASE)
@@ -32,9 +31,11 @@ class PRDescription(BaseTool):
         if any(_CONFIG.search(p) for p in paths):
             types.append("Konfiguration")
         added, removed = sum(p.added for p in self.patches), sum(p.removed for p in self.patches)
+        labels = self.settings.get(self.section, "custom_labels")
+        types = [t for t in (types or ["Sonstiges"]) if t in labels]
         return {
             "title": self.mr.title if self.settings.get(self.section, "generate_title") else "",
-            "type": types or ["Sonstiges"],
+            "type": types,
             "description": f"{len(self.patches)} Datei(en) geändert, +{added}/-{removed} Zeilen.",
             "files": [{"path": p.path, "summary": "gelöscht" if p.is_deleted else
                        ("neu" if p.is_new else ("binär" if p.is_binary else "geändert")),
@@ -46,7 +47,7 @@ class PRDescription(BaseTool):
         data = self._heuristic()
         model_used = False
         if self.model_ready():
-            raw = self.ask_model()
+            raw = self.ask_model(labels=", ".join(self.settings.get(self.section, "custom_labels")))
             model_used = True
             try:
                 if self.settings.get(self.section, "generate_title"):
@@ -56,7 +57,8 @@ class PRDescription(BaseTool):
                 raise IntegrationError("model description failed validation") from exc
             types = raw.get("type")
             if isinstance(types, list):
-                data["type"] = [t for t in TYPES if t in types] or data["type"]
+                labels = self.settings.get(self.section, "custom_labels")
+                data["type"] = [t for t in labels if t in types] or data["type"]
             summaries: dict[str, str] = {}
             for item in raw.get("files", []) if isinstance(raw.get("files"), list) else []:
                 try:

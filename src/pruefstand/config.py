@@ -126,8 +126,12 @@ def load_settings(config_path: Path | None = None,
         raise ConfigError("config.output_format must be markdown or json")
     if not 1_000 <= data["config"]["max_model_chars"] <= 200_000:
         raise ConfigError("config.max_model_chars must be between 1000 and 200000")
+    labels = data["pr_description"]["custom_labels"]
+    if not 1 <= len(labels) <= 20 or any(not 0 < len(label) <= 40 or "\n" in label for label in labels):
+        raise ConfigError("pr_description.custom_labels needs 1–20 single-line labels of at most 40 characters")
     for section, key, upper in (("pr_reviewer", "num_max_findings", 50),
-                                ("pr_code_suggestions", "num_code_suggestions", 20)):
+                                ("pr_code_suggestions", "num_code_suggestions", 20),
+                                ("pr_code_suggestions", "suggestions_score_threshold", 10)):
         if not 0 <= data[section][key] <= upper:
             raise ConfigError(f"{section}.{key} must be between 0 and {upper}")
     return Settings(data, prompts)

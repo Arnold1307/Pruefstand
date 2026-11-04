@@ -79,7 +79,7 @@ def render_description(data: dict[str, Any], notes: list[str], model_used: bool)
     if data.get("title"):
         lines += ["", f"**Titelvorschlag:** {esc(data['title'])}"]
     if data.get("type"):
-        lines += ["", "**Typ:** " + ", ".join(esc(t) for t in data["type"])]
+        lines += ["", "**Typ / Label-Vorschläge (nicht gesetzt):** " + ", ".join(esc(t) for t in data["type"])]
     if data.get("description"):
         lines += ["", "### Zusammenfassung", esc(data["description"])]
     if data.get("files"):
@@ -96,16 +96,39 @@ def render_suggestions(data: dict[str, Any], notes: list[str], model_used: bool)
     if not suggestions:
         lines.append("Keine Vorschläge.")
     else:
-        lines += ["| Kategorie | Vorschlag | Ort |", "| --- | --- | --- |"]
+        lines += ["| Kategorie | Vorschlag | Ort | Bewertung |", "| --- | --- | --- | --- |"]
         for s in suggestions:
+            score = s.get("score")
             lines.append(f"| {cell(s['label'])} | {cell(s['summary'])} | "
-                         f"`{cell(s['file'])}:{s['start_line']}-{s['end_line']}` |")
+                         f"`{cell(s['file'])}:{s['start_line']}-{s['end_line']}` | "
+                         f"{'–' if score is None else f'{score}/10'} |")
         for index, s in enumerate(suggestions, start=1):
-            lines += ["", f"<details><summary>{index}. {esc(s['summary'])}</summary>", "",
-                      "**Bisher:**", code_block(s["existing_code"]), "",
+            lines += ["", f"<details><summary>{index}. {esc(s['summary'])}</summary>", ""]
+            if s.get("score_why"):
+                lines += [f"_Bewertung:_ {esc(s['score_why'])}", ""]
+            lines += ["**Bisher:**", code_block(s["existing_code"]), "",
                       "**Vorschlag:**", code_block(s["improved_code"]), "", "</details>"]
     lines += ["", "_Vorschläge werden nicht automatisch angewendet oder als MR-Kommentar veröffentlicht._"]
     return "\n".join(lines + notes_section(notes) + footer(model_used)) + "\n"
+
+
+def render_changelog(data: dict[str, Any], notes: list[str], model_used: bool) -> str:
+    lines = ["## Prüfstand-Changelog-Entwurf", ""]
+    if data["entries"]:
+        lines += [code_block("\n".join([f"### {data['section']}", *[f"- {e}" for e in data["entries"]]]))]
+    else:
+        lines.append("Kein Entwurf.")
+    lines += ["", "_Entwurf zum manuellen Übernehmen; CHANGELOG.md wird nicht verändert._"]
+    return "\n".join(lines + notes_section(notes) + footer(model_used)) + "\n"
+
+
+def render_help(commands: list[tuple[str, str]]) -> str:
+    lines = ["## Prüfstand-Agent – Befehle", "", "| Befehl | Zweck |", "| --- | --- |"]
+    lines += [f"| `{cell(name)}` | {cell(purpose)} |" for name, purpose in commands]
+    lines += ["", "Einstellungen: `--abschnitt.schluessel=wert` oder `.pruefstand.toml` "
+              "(siehe `src/pruefstand/settings/configuration.toml`).",
+              "Alle Befehle lesen nur; Ergebnisse werden nie in GitLab veröffentlicht."]
+    return "\n".join(lines) + "\n"
 
 
 def render_answer(data: dict[str, Any], notes: list[str], model_used: bool) -> str:

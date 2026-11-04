@@ -125,6 +125,10 @@ class FrontendContractTests(unittest.TestCase):
         self.assertNotRegex(self.html + self.css + self.js, r"https?://")
         self.assertNotRegex(self.js, r"\b(?:fetch|XMLHttpRequest|WebSocket)\s*\(")
 
+    def test_agent_review_json_is_unwrapped_before_validation(self):
+        self.assertIn('raw.tool === "review"', self.js)
+        self.assertIn("validateReport(unwrapAgentResult(raw))", self.js)
+
 
 if __name__ == "__main__":
     unittest.main()
