@@ -410,3 +410,67 @@ class LocalGitProviderTests(unittest.TestCase):
         self.assertIn("--no-textconv", diff_cmd)
         self.assertIn("--no-ext-diff", diff_cmd)
         self.assertIn("origin/main...abcdef0123456789abcdef0123456789abcdef01", diff_cmd)
+
+
+class RecordReplayTests(unittest.TestCase):
+    def setUp(self):
+        self.settings = load_settings()
+        self.issue = {"rule_id": "negative-amount", "file": "src/pay.py", "line": 11, "category": "bug",
+                      "severity": "medium", "confidence": 0.6, "title": "Null prüfen",
+                      "explanation": "Null ist erlaubt.", "evidence": "Zeile 11 prüft nur < 0."}
+
+    def test_record_then_replay_offline_and_detect_prompt_changes(self):
+        from pruefstand.ai_handler import RecordingHandler, ReplayHandler
+        live = FakeHandler({"estimated_effort": 2, "summary": "S", "relevant_tests": "ja",
+                            "security_concerns": "Keine", "key_issues": [self.issue]})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "rec.jsonl"
+            recorded = run_command("review", MR, self.settings, RecordingHandler(live, path),
+                                   context_loader=no_context)
+            content = path.read_text(encoding="utf-8")
+            self.assertNotIn("amount < 0", content)  # prompts and diff are not stored
+            replayed = run_command("review", MR, self.settings, ReplayHandler(path), context_loader=no_context)
+            self.assertEqual(replayed.data["report"], recorded.data["report"])
+            changed = load_settings(overrides=parse_overrides(["--pr_reviewer.extra_instructions=Neu"]))
+            with self.assertRaisesRegex(IntegrationError, "no recorded model response"):
+                run_command("review", MR, changed, ReplayHandler(path), context_loader=no_context)
+            path.write_text('{"key": 1}\n', encoding="utf-8")
+            with self.assertRaisesRegex(IntegrationError, "invalid shape"):
+                ReplayHandler(path)
+
+    def test_build_handler_rules(self):
+        from pruefstand.ai_handler import build_handler
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertIsNone(build_handler())
+            with self.assertRaisesRegex(IntegrationError, "recording requires"):
+                build_handler(record="x.jsonl")
+            with self.assertRaises(ValueError):
+                build_handler(record="a", replay="b")
+
+    def test_regression_runner_with_agent_engine_and_replay(self):
+        from pruefstand.ai_handler import RecordingHandler
+        from pruefstand.regression_run_cli import run
+        template = json.loads((Path(__file__).resolve().parents[1] / "eval" / "regression" /
+                               "manifest.template.json").read_text(encoding="utf-8"))
+        case = json.loads((Path(__file__).resolve().parents[1] / "eval" / "regression" /
+                           "case.template.json").read_text(encoding="utf-8"))
+        case.update(split="holdout", adjudication="accepted")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "cases").mkdir()
+            (root / "cases" / "CASE-0001.diff").write_text(DIFF, encoding="utf-8")
+            (root / "manifest.json").write_text(json.dumps(dict(template, cases=[case])), encoding="utf-8")
+            recording = root / "rec.jsonl"
+            live = FakeHandler({"estimated_effort": 1, "summary": "S", "relevant_tests": "ja",
+                                "security_concerns": "Keine", "key_issues": [self.issue]})
+            # Empty environment: no team context is configured, so context loading returns [].
+            with patch.dict(os.environ, {}, clear=True), \
+                    patch("pruefstand.ai_handler.handler_from_env", return_value=live):
+                run(root / "manifest.json", root / "out-live", "holdout", engine="agent", record=recording)
+                run(root / "manifest.json", root / "out-replay", "holdout", engine="agent", replay=recording)
+            live_report = json.loads((root / "out-live" / "CASE-0001.json").read_text(encoding="utf-8"))
+            replay_report = json.loads((root / "out-replay" / "CASE-0001.json").read_text(encoding="utf-8"))
+            self.assertEqual(live_report, replay_report)
+            self.assertEqual(live_report["findings"][0]["rule_id"], "negative-amount")
+            with self.assertRaisesRegex(ValueError, "require --engine agent"):
+                run(root / "manifest.json", root / "x", "holdout", replay=recording)
