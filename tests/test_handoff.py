@@ -87,7 +87,7 @@ class HandoffUnitTests(unittest.TestCase):
         mock_urlopen.return_value = mock_response
 
         handoff = create_handoff(self.valid_report, task_id="task-42")
-        result = deliver_handoff(handoff, "http://localhost:8080")
+        result = deliver_handoff(handoff, "http://localhost:8080", token="test-handoff-token")
 
         self.assertEqual(result["status_code"], 200)
         self.assertEqual(handoff["delivery"]["status"], "delivered")
@@ -99,6 +99,7 @@ class HandoffUnitTests(unittest.TestCase):
         self.assertEqual(req.get_method(), "POST")
         self.assertEqual(req.full_url, "http://localhost:8080/api/v1/work/agent-handoff")
         self.assertEqual(req.headers.get("Content-type"), "application/json; charset=utf-8")
+        self.assertEqual(_header(req, "X-Actor-Handoff-Token"), "test-handoff-token")
 
     @patch("pruefstand.handoff.urlopen")
     def test_deliver_handoff_http_error(self, mock_urlopen):
@@ -107,9 +108,15 @@ class HandoffUnitTests(unittest.TestCase):
 
         handoff = create_handoff(self.valid_report)
         with self.assertRaises(HandoffDeliveryError) as ctx:
-            deliver_handoff(handoff, "http://actor:8080", sleep=lambda _s: None)
+            deliver_handoff(
+                handoff,
+                "http://actor:8080",
+                sleep=lambda _s: None,
+                token="test-handoff-token",
+            )
         self.assertIn("HTTP 500", str(ctx.exception))
         self.assertNotIn("Server failed", str(ctx.exception))
+        self.assertNotIn("test-handoff-token", str(ctx.exception))
         self.assertNotIn("actor:8080", str(ctx.exception))
         self.assertNotIn("http://", str(ctx.exception))
         self.assertEqual(mock_urlopen.call_count, 3)
@@ -122,8 +129,14 @@ class HandoffUnitTests(unittest.TestCase):
 
         handoff = create_handoff(self.valid_report)
         with self.assertRaises(HandoffDeliveryError) as ctx:
-            deliver_handoff(handoff, "http://nonexistent-host:8080", sleep=lambda _s: None)
+            deliver_handoff(
+                handoff,
+                "http://nonexistent-host:8080",
+                sleep=lambda _s: None,
+                token="test-handoff-token",
+            )
         self.assertIn("Connection refused", str(ctx.exception))
+        self.assertNotIn("test-handoff-token", str(ctx.exception))
         self.assertNotIn("nonexistent-host", str(ctx.exception))
         self.assertNotIn("http://", str(ctx.exception))
         self.assertEqual(mock_urlopen.call_count, 3)
@@ -143,13 +156,14 @@ class HandoffUnitTests(unittest.TestCase):
             output = root / "handoff.json"
             source.write_text(json.dumps(self.valid_report), encoding="utf-8")
 
-            with patch("sys.argv", [
-                "pruefstand-handoff", str(source),
-                "--output", str(output),
-                "--task-id", "task-99",
-                "--deliver-url", "http://localhost:8080",
-            ]):
-                self.assertEqual(handoff_main(), 0)
+            with patch.dict(os.environ, {"PRUEFSTAND_ACTOR_TOKEN": "test-handoff-token"}):
+                with patch("sys.argv", [
+                    "pruefstand-handoff", str(source),
+                    "--output", str(output),
+                    "--task-id", "task-99",
+                    "--deliver-url", "http://localhost:8080",
+                ]):
+                    self.assertEqual(handoff_main(), 0)
 
             handoff = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(handoff["delivery"]["status"], "delivered")
@@ -170,12 +184,13 @@ class HandoffUnitTests(unittest.TestCase):
             output = root / "handoff.json"
             source.write_text(json.dumps(self.valid_report), encoding="utf-8")
 
-            with patch("sys.argv", [
-                "pruefstand-handoff", str(source),
-                "--output", str(output),
-                "--actor-url", "http://actor:8080",
-            ]):
-                self.assertEqual(handoff_main(), 0)
+            with patch.dict(os.environ, {"PRUEFSTAND_ACTOR_TOKEN": "test-handoff-token"}):
+                with patch("sys.argv", [
+                    "pruefstand-handoff", str(source),
+                    "--output", str(output),
+                    "--actor-url", "http://actor:8080",
+                ]):
+                    self.assertEqual(handoff_main(), 0)
 
             handoff = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(handoff["delivery"]["status"], "delivered")
@@ -194,7 +209,10 @@ class HandoffUnitTests(unittest.TestCase):
             output = root / "handoff.json"
             source.write_text(json.dumps(self.valid_report), encoding="utf-8")
 
-            with patch.dict(os.environ, {"PRUEFSTAND_ACTOR_URL": "http://env-actor:8080"}):
+            with patch.dict(os.environ, {
+                "PRUEFSTAND_ACTOR_URL": "http://env-actor:8080",
+                "PRUEFSTAND_ACTOR_TOKEN": "test-handoff-token",
+            }):
                 with patch("sys.argv", ["pruefstand-handoff", str(source), "--output", str(output)]):
                     self.assertEqual(handoff_main(), 0)
 
@@ -212,13 +230,15 @@ class HandoffUnitTests(unittest.TestCase):
             source.write_text(json.dumps(self.valid_report), encoding="utf-8")
 
             stderr = io.StringIO()
-            with patch("sys.argv", [
-                "pruefstand-handoff", str(source),
-                "--output", str(output),
-                "--deliver-url", "http://localhost:8080",
-            ]):
-                with patch("sys.stderr", stderr):
-                    self.assertEqual(handoff_main(), 2)
+            with patch.dict(os.environ, {"PRUEFSTAND_ACTOR_TOKEN": "test-handoff-token"}):
+                with patch("sys.argv", [
+                    "pruefstand-handoff", str(source),
+                    "--output", str(output),
+                    "--deliver-url", "http://localhost:8080",
+                ]):
+                    with patch("sys.stderr", stderr):
+                        self.assertEqual(handoff_main(), 2)
+            self.assertNotIn("test-handoff-token", stderr.getvalue())
             self.assertNotIn("http://", stderr.getvalue())
             self.assertNotIn("localhost", stderr.getvalue())
             dead = root / "handoff.json.dead-letter.json"
@@ -320,6 +340,29 @@ class HandoffResilienceTests(unittest.TestCase):
         self.assertEqual(handoff["delivery"]["reason"], "commit_sha_mismatch")
 
     @patch("pruefstand.handoff.urlopen")
+    def test_sha_mismatch_rejects_before_missing_token(self, mock_urlopen):
+        handoff = create_handoff(self.valid_report)
+        sleeps = []
+        with patch.dict(os.environ, {"PRUEFSTAND_ACTOR_TOKEN": ""}):
+            with self.assertRaises(HandoffDeliveryError) as ctx:
+                deliver_handoff(
+                    handoff,
+                    "http://actor.example/hook",
+                    expected_head_sha="ffffffffffffffff",
+                    sleep=lambda delay: sleeps.append(delay),
+                    max_attempts=3,
+                )
+        mock_urlopen.assert_not_called()
+        self.assertEqual(sleeps, [])
+        self.assertIn("commit_sha_mismatch", str(ctx.exception))
+        self.assertNotIn("missing_actor_token", str(ctx.exception))
+        self.assertEqual(handoff["delivery"]["status"], "rejected")
+        self.assertEqual(handoff["delivery"]["reason"], "commit_sha_mismatch")
+        self.assertNotIn("attempts", handoff["delivery"])
+        self.assertNotIn("failed_at", handoff["delivery"])
+        self.assertNotIn("last_error", handoff["delivery"])
+
+    @patch("pruefstand.handoff.urlopen")
     def test_expected_head_sha_match_is_case_insensitive(self, mock_urlopen):
         mock_urlopen.return_value = _ok_response({"duplicate": True})
         handoff = create_handoff(self.valid_report)
@@ -328,6 +371,7 @@ class HandoffResilienceTests(unittest.TestCase):
             "http://localhost:8080",
             expected_head_sha="0123456789ABCDEF",
             sleep=lambda _s: None,
+            token="test-handoff-token",
         )
         self.assertEqual(result["status_code"], 200)
         self.assertEqual(handoff["delivery"]["status"], "delivered")
@@ -367,7 +411,12 @@ class HandoffResilienceTests(unittest.TestCase):
         ]
         sleeps = []
         handoff = create_handoff(self.valid_report)
-        deliver_handoff(handoff, "http://actor.example/hook", sleep=lambda delay: sleeps.append(delay))
+        deliver_handoff(
+            handoff,
+            "http://actor.example/hook",
+            sleep=lambda delay: sleeps.append(delay),
+            token="test-handoff-token",
+        )
         self.assertEqual(sleeps, [0.2])
         self.assertEqual(handoff["delivery"]["status"], "delivered")
 
@@ -493,7 +542,7 @@ class HandoffResilienceTests(unittest.TestCase):
                     output = root / "handoff.json"
                     source.write_text(json.dumps(self.valid_report), encoding="utf-8")
                     mock_urlopen.reset_mock()
-                    mock_urlopen.side_effect = _http_error(code, b"response-body-marker")
+                    mock_urlopen.side_effect = None
                     stderr = io.StringIO()
                     with patch.dict(os.environ, {"PRUEFSTAND_ACTOR_TOKEN": ""}):
                         with patch("sys.argv", [
@@ -502,9 +551,13 @@ class HandoffResilienceTests(unittest.TestCase):
                             "--deliver-url", "http://actor.example/missing",
                         ]):
                             with patch("sys.stderr", stderr):
-                                self.assertEqual(handoff_main(), 2)
-                    self.assertNotIn("response-body-marker", stderr.getvalue())
-                    self.assertNotIn("http://", stderr.getvalue())
+                                self.assertNotEqual(handoff_main(), 0)
+                    error_text = stderr.getvalue()
+                    mock_urlopen.assert_not_called()
+                    self.assertIn("missing_actor_token", error_text)
+                    self.assertNotIn("response-body-marker", error_text)
+                    self.assertNotIn("http://", error_text)
+                    self.assertNotIn("actor.example", error_text)
                     self.assertFalse((root / "handoff.json.dead-letter.json").exists())
                     self.assertFalse(output.exists())
 
@@ -523,11 +576,67 @@ class HandoffResilienceTests(unittest.TestCase):
 
     @patch("pruefstand.handoff.urlopen")
     def test_empty_token_argument_does_not_read_env(self, mock_urlopen):
-        mock_urlopen.return_value = _ok_response({"ok": True})
         handoff = create_handoff(self.valid_report)
         with patch.dict(os.environ, {"PRUEFSTAND_ACTOR_TOKEN": "env-only-token-77"}):
-            deliver_handoff(handoff, "http://localhost:8080", token="", sleep=lambda _s: None)
-        self.assertIsNone(_header(mock_urlopen.call_args.args[0], "X-Actor-Handoff-Token"))
+            with self.assertRaises(HandoffDeliveryError) as ctx:
+                deliver_handoff(handoff, "http://localhost:8080", token="", sleep=lambda _s: None)
+        mock_urlopen.assert_not_called()
+        sent_tokens = [
+            _header(call.args[0], "X-Actor-Handoff-Token")
+            for call in mock_urlopen.call_args_list
+        ]
+        self.assertNotIn("env-only-token-77", sent_tokens)
+        self.assertNotIn("env-only-token-77", str(ctx.exception))
+        self.assertNotIn("http://", str(ctx.exception))
+        self.assertEqual(handoff["delivery"]["status"], "rejected")
+        self.assertEqual(handoff["delivery"]["reason"], "missing_actor_token")
+        self.assertNotIn("last_error", handoff["delivery"])
+
+    @patch("pruefstand.handoff.urlopen")
+    def test_omitted_token_and_empty_env_rejects_without_http(self, mock_urlopen):
+        handoff = create_handoff(self.valid_report)
+        sleeps = []
+        with patch.dict(os.environ, {"PRUEFSTAND_ACTOR_TOKEN": ""}):
+            with self.assertRaises(HandoffDeliveryError) as ctx:
+                deliver_handoff(
+                    handoff,
+                    "http://actor.example/hook",
+                    sleep=lambda delay: sleeps.append(delay),
+                )
+        mock_urlopen.assert_not_called()
+        self.assertEqual(sleeps, [])
+        self.assertEqual(handoff["delivery"]["status"], "rejected")
+        self.assertEqual(handoff["delivery"]["reason"], "missing_actor_token")
+        self.assertNotIn("http://", str(ctx.exception))
+        self.assertNotIn("actor.example", str(ctx.exception))
+        self.assertNotIn("last_error", handoff["delivery"])
+
+    @patch("pruefstand.handoff.urlopen")
+    def test_whitespace_token_rejects_without_http(self, mock_urlopen):
+        handoff = create_handoff(self.valid_report)
+        sleeps = []
+        with patch.dict(os.environ, {"PRUEFSTAND_ACTOR_TOKEN": "env-only-token-77"}):
+            with self.assertRaises(HandoffDeliveryError) as ctx:
+                deliver_handoff(
+                    handoff,
+                    "http://actor.example/hook",
+                    token=" \t ",
+                    sleep=lambda delay: sleeps.append(delay),
+                    max_attempts=3,
+                )
+        mock_urlopen.assert_not_called()
+        self.assertEqual(sleeps, [])
+        sent_tokens = [
+            _header(call.args[0], "X-Actor-Handoff-Token")
+            for call in mock_urlopen.call_args_list
+        ]
+        self.assertNotIn("env-only-token-77", sent_tokens)
+        self.assertNotIn("env-only-token-77", str(ctx.exception))
+        self.assertNotIn("http://", str(ctx.exception))
+        self.assertEqual(handoff["delivery"]["status"], "rejected")
+        self.assertEqual(handoff["delivery"]["reason"], "missing_actor_token")
+        self.assertNotIn("attempts", handoff["delivery"])
+        self.assertNotIn("failed_at", handoff["delivery"])
 
     def test_cli_without_delivery_stays_prepared(self):
         with tempfile.TemporaryDirectory() as directory:
