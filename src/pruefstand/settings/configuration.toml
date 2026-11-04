@@ -63,3 +63,8 @@ extra_instructions = ""
 skip_deleted_files = true
 # Glob-Muster für Dateien, die nie an das Modell gehen (zusätzlich zu Secrets).
 ignore_globs = ["*.lock", "package-lock.json", "*.min.js", "*.svg", "*.png", "*.jpg"]
+
+[pr_compliance]
+# Die Checkliste selbst kommt nur über --checklist oder PRUEFSTAND_COMPLIANCE_FILE
+# (Betreiber-Eingabe), nie aus der Repository-Konfiguration.
+extra_instructions = ""

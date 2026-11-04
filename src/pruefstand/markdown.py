@@ -122,6 +122,27 @@ def render_changelog(data: dict[str, Any], notes: list[str], model_used: bool) -
     return "\n".join(lines + notes_section(notes) + footer(model_used)) + "\n"
 
 
+_STATUS_ICON = {"erfüllt": "✅", "verletzt": "❌", "nicht prüfbar": "⚪"}
+
+
+def render_compliance(compliance: list[dict[str, Any]], report: dict[str, Any], notes: list[str],
+                      model_used: bool) -> str:
+    lines = ["## Prüfstand-Compliance", "", "| Regel | Status | Quelle |", "| --- | --- | --- |"]
+    for item in compliance:
+        lines.append(f"| `{cell(item['id'])}` {cell(item['title'])} | "
+                     f"{_STATUS_ICON[item['status']]} {cell(item['status'])} | {cell(item['source'])} |")
+    violations = [f for f in report["findings"] if f["id"].startswith("PS-CMP-")]
+    if violations:
+        lines += ["", f"### Belegstellen ({len(violations)})"]
+        for f in sorted(violations, key=lambda f: (f["rule_id"], f["file"], f["line"] or 0)):
+            lines.append(f"- `{cell(f['rule_id'])}` · <code>{esc(f['file'])}:{f['line']}</code> – {esc(f['evidence'])}")
+    secrets = len(report["findings"]) - len(violations)
+    if secrets:
+        lines += ["", f"Zusätzlich {secrets} lokale(r) Secret-Fund(e); Details mit `review`."]
+    lines += ["", "_„erfüllt“ vom Modell ist eine Einschätzung, kein Nachweis; „nicht prüfbar“ heißt: menschlich prüfen._"]
+    return "\n".join(lines + notes_section(notes) + footer(model_used)) + "\n"
+
+
 def render_help(commands: list[tuple[str, str]]) -> str:
     lines = ["## Prüfstand-Agent – Befehle", "", "| Befehl | Zweck |", "| --- | --- |"]
     lines += [f"| `{cell(name)}` | {cell(purpose)} |" for name, purpose in commands]
