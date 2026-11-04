@@ -44,6 +44,8 @@ v0.4.0 agent CLI (`pruefstand-agent`, PR-Agent-style commands) uses the same gat
 - **Additional untrusted input:** MR title, description and `ask` questions are checked for secret indicators before transfer and marked as untrusted data in the prompt.
 - **Model output:** findings and suggestions must anchor to added lines, use allowed values and contain no secret indicators, otherwise they are dropped; Markdown output HTML-escapes model text.
 - **Partial review visibility:** files dropped by compression or `ignore_globs` are named in the result notes.
+- **Local git provider (`--local`):** a repository's git config could otherwise start programs (external diff, textconv, fsmonitor, pager). The provider disables these per call and accepts only plain refs as `--base`; it runs only `rev-parse`, `diff` and `log`.
+- **Compliance checklist:** loaded only from operator input (`--checklist`, `PRUEFSTAND_COMPLIANCE_FILE`), schema-checked, secret-checked before model transfer. Regex rules are bounded in pattern and line length but can still be slow if written pathologically; checklists are trusted configuration. Pattern findings never include the matched line.
 
 ## Threats and controls
 

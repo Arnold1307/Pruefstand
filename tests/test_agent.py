@@ -320,3 +320,93 @@ class AgentCliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+LOG_DIFF = """diff --git a/src/pay.py b/src/pay.py
+--- a/src/pay.py
++++ b/src/pay.py
+@@ -1,1 +1,3 @@
+ def pay(card_number):
++    logger.info("card", card_number)
++    return True
+"""
+CHECKLIST = Path(__file__).resolve().parents[1] / "examples" / "compliance-checklist.toml"
+
+
+class ComplianceTests(unittest.TestCase):
+    def setUp(self):
+        self.settings = load_settings()
+        self.mr = MergeRequest(project="team/repo", commit_sha="abcdef012345", diff=LOG_DIFF)
+
+    def test_pattern_rules_work_without_model_and_hide_line_content(self):
+        result = run_command("compliance", self.mr, self.settings, None,
+                             options={"checklist": str(CHECKLIST)}, context_loader=no_context)
+        status = {item["id"]: item["status"] for item in result.data["compliance"]}
+        self.assertEqual(status["no-payment-logging"], "verletzt")
+        self.assertEqual(status["endpoint-authorization"], "nicht prüfbar")
+        finding = result.data["report"]["findings"][0]
+        self.assertEqual((finding["file"], finding["line"], finding["rule_id"]), ("src/pay.py", 2, "no-payment-logging"))
+        self.assertNotIn("logger.info", json.dumps(result.as_json()))
+        self.assertIn("❌ verletzt", result.markdown)
+
+    def test_model_statuses_need_anchors_and_cannot_override_pattern_hits(self):
+        handler = FakeHandler({"rules": [
+            {"id": "no-payment-logging", "status": "erfüllt"},
+            {"id": "endpoint-authorization", "status": "verletzt", "file": "src/pay.py", "line": 1,
+             "explanation": "x", "evidence": "y"},
+            {"id": "tests-for-changes", "status": "verletzt", "file": "src/pay.py", "line": 3,
+             "explanation": "Kein Test.", "evidence": "Nur src/pay.py geändert."},
+            {"id": "unknown", "status": "erfüllt"}]})
+        result = run_command("compliance", self.mr, self.settings, handler,
+                             options={"checklist": str(CHECKLIST)}, context_loader=no_context)
+        status = {item["id"]: (item["status"], item["source"]) for item in result.data["compliance"]}
+        self.assertEqual(status["no-payment-logging"][0], "verletzt")
+        self.assertEqual(status["endpoint-authorization"], ("nicht prüfbar", "Modell ohne gültigen Beleg"))
+        self.assertEqual(status["tests-for-changes"], ("verletzt", "Modell"))
+        self.assertIn("Zahlungsdaten nie loggen", handler.calls[0][1])
+
+    def test_checklist_validation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "c.toml"
+            for body in ('[[rules]]\nid = "Bad ID"\ntitle = "t"\n',
+                         '[[rules]]\nid = "a"\ntitle = "t"\npattern = "("\n',
+                         '[[rules]]\nid = "a"\ntitle = "t"\nshell = "rm"\n',
+                         'other = 1\n'):
+                path.write_text(body, encoding="utf-8")
+                with self.subTest(body=body), self.assertRaises(ConfigError):
+                    run_command("compliance", self.mr, self.settings, None,
+                                options={"checklist": str(path)}, context_loader=no_context)
+        with self.assertRaisesRegex(ValueError, "checklist"):
+            run_command("compliance", self.mr, self.settings, None, context_loader=no_context)
+
+
+class LocalGitProviderTests(unittest.TestCase):
+    def test_rejects_option_like_or_range_base(self):
+        from pruefstand.git_providers import LocalGitProvider
+        for base in ("--output=x", "main..evil", "a b"):
+            with self.subTest(base=base), self.assertRaises(ValueError):
+                LocalGitProvider(Path("."), base=base)
+
+    def test_runs_only_hardened_read_only_git_commands(self):
+        from pruefstand.git_providers import LocalGitProvider
+        outputs = {"rev-parse": b"abcdef0123456789abcdef0123456789abcdef01\n", "diff": LOG_DIFF.encode(),
+                   "log": b"Titel\n"}
+        calls = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd)
+            sub = next(part for part in cmd[1:] if not part.startswith("-") and "=" not in part)
+            out = outputs[sub] if sub != "rev-parse" or "--verify" in cmd else b"feature/x\n"
+            return type("Done", (), {"returncode": 0, "stdout": out})()
+
+        with patch("subprocess.run", side_effect=fake_run):
+            mr = LocalGitProvider(Path("."), base="origin/main", project="team/repo").get_merge_request()
+        self.assertEqual(mr.commit_sha, "abcdef0123456789abcdef0123456789abcdef01")
+        self.assertEqual((mr.title, mr.source_branch, mr.target_branch), ("Titel", "feature/x", "origin/main"))
+        for cmd in calls:
+            self.assertIn("diff.external=", cmd)
+            self.assertIn("core.fsmonitor=false", cmd)
+        diff_cmd = next(c for c in calls if "diff" in c)
+        self.assertIn("--no-textconv", diff_cmd)
+        self.assertIn("--no-ext-diff", diff_cmd)
+        self.assertIn("origin/main...abcdef0123456789abcdef0123456789abcdef01", diff_cmd)

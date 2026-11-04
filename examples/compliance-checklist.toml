@@ -1,0 +1,25 @@
+# Beispiel-Checkliste für `pruefstand-agent compliance --checklist examples/compliance-checklist.toml`.
+# Regeln mit `pattern` werden deterministisch auf hinzugefügten Zeilen geprüft (Python-Regex);
+# Regeln ohne Muster prüft nur das freigegebene Modell.
+
+[[rules]]
+id = "no-payment-logging"
+title = "Zahlungsdaten nie loggen"
+description = "IBAN, Kartennummern und CVC dürfen nicht in Log-Ausgaben landen."
+category = "security"
+severity = "high"
+pattern = '(?i)\b(log|logger|print|console\.log)\b.*\b(iban|card_?number|cvc|pan)\b'
+
+[[rules]]
+id = "endpoint-authorization"
+title = "Neue REST-Endpunkte prüfen Berechtigungen"
+description = "Jeder neue Endpunkt erzwingt eine Objekt-Berechtigungsprüfung."
+category = "security"
+severity = "medium"
+
+[[rules]]
+id = "tests-for-changes"
+title = "Fachliche Änderungen haben Tests"
+description = "Geänderte Geschäftslogik wird durch neue oder angepasste Tests abgedeckt."
+category = "tests"
+severity = "low"

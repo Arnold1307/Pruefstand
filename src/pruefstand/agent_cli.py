@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from .agent import COMMANDS, help_text, resolve_command, run_command
 from .ai_handler import handler_from_env
 from .config import ConfigError, default_config_path, load_settings, parse_overrides
-from .git_providers import GitLabProvider, GitProvider, LocalDiffProvider
+from .git_providers import GitLabProvider, GitProvider, LocalDiffProvider, LocalGitProvider
 from .integrations import IntegrationError
 from .report import ReportError
 
@@ -25,12 +26,17 @@ MAX_DESCRIPTION_BYTES = 20_000
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pruefstand-agent",
-        description="Read-only MR review agent (review, describe, improve, ask).",
+        description="Read-only MR review agent (review, describe, improve, ask, update_changelog, compliance).",
         epilog="Settings: --section.key=value, e.g. --pr_reviewer.num_max_findings=3")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--mr_url", help="GitLab MR URL below PRUEFSTAND_GITLAB_URL")
     source.add_argument("--diff", type=Path, help="local unified diff file instead of GitLab")
-    parser.add_argument("--project", help="project identifier (with --diff)")
+    source.add_argument("--local", action="store_true",
+                        help="local git checkout: review <base>...HEAD of --repo")
+    parser.add_argument("--repo", type=Path, default=Path("."), help="git checkout for --local (default: .)")
+    parser.add_argument("--base", default="main", help="base ref for --local (default: main)")
+    parser.add_argument("--checklist", type=Path, help="compliance: TOML checklist (or PRUEFSTAND_COMPLIANCE_FILE)")
+    parser.add_argument("--project", help="project identifier (with --diff; optional with --local)")
     parser.add_argument("--commit", help="commit SHA (with --diff)")
     parser.add_argument("--title", default="", help="MR title (with --diff)")
     parser.add_argument("--description-file", type=Path, help="MR description file (with --diff)")
@@ -38,7 +44,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", type=Path, help="write result to this file instead of stdout")
     parser.add_argument("--format", choices=("markdown", "json"), help="override config.output_format")
     parser.add_argument("--fail-on-findings", action="store_true",
-                        help="review: exit code 1 when the report contains findings")
+                        help="review/compliance: exit code 1 when the report contains findings")
     parser.add_argument("command", help=f"one of: {', '.join([*COMMANDS, 'help'])}")
     parser.add_argument("args", nargs="*", help="command arguments, e.g. the question for ask")
     return parser
@@ -54,6 +60,8 @@ def _provider(args: argparse.Namespace, parser: argparse.ArgumentParser) -> GitP
             description = raw.decode("utf-8", errors="replace")
         return LocalDiffProvider(args.diff, project=args.project, commit_sha=args.commit,
                                  title=args.title, description=description)
+    if args.local:
+        return LocalGitProvider(args.repo, base=args.base, project=args.project or "")
     if args.mr_url:
         return GitLabProvider.from_url(args.mr_url)
     return GitLabProvider.from_env()
@@ -70,7 +78,9 @@ def main(argv: list[str] | None = None) -> int:
         settings = load_settings(args.config or default_config_path(), parse_overrides(extra))
         output_format = args.format or settings.get("config", "output_format")
         mr = _provider(args, parser).get_merge_request()
-        result = run_command(command, mr, settings, handler_from_env(), args=args.args)
+        checklist = args.checklist or os.getenv("PRUEFSTAND_COMPLIANCE_FILE") or None
+        result = run_command(command, mr, settings, handler_from_env(), args=args.args,
+                             options={"checklist": checklist})
         text = (json.dumps(result.as_json(), ensure_ascii=False, indent=2) + "\n"
                 if output_format == "json" else result.markdown)
         if args.output:
@@ -80,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, IntegrationError, ReportError, OSError, UnicodeError, ValueError) as exc:
         print(f"pruefstand-agent: {exc}", file=sys.stderr)
         return 2
-    if args.fail_on_findings and command == "review" and result.data["report"]["findings"]:
+    if args.fail_on_findings and command in {"review", "compliance"} and result.data["report"]["findings"]:
         return 1
     return 0
 

@@ -1,6 +1,6 @@
 # Prüfstand prototype
 
-Read-only prototype v0.4.0 for scanning added lines in unified diffs, validating structured review reports, and viewing reports. A PR-Agent-style command CLI (`review`, `describe`, `improve`, `ask`, `update_changelog`, `help`) wraps these building blocks. Opt-in adapters can read GitLab merge-request diffs, load team rules from company-mcp/OpenWiki, and call an OpenAI-compatible model. Integrations are disabled by default. The project still does not post merge-request comments, send agent feedback, publish skill changes, or execute submitted code. Findings in the sample are illustrative.
+Read-only prototype v0.4.0 for scanning added lines in unified diffs, validating structured review reports, and viewing reports. A PR-Agent-style command CLI (`review`, `describe`, `improve`, `ask`, `update_changelog`, `compliance`, `help`) wraps these building blocks. Opt-in adapters can read GitLab merge-request diffs, load team rules from company-mcp/OpenWiki, and call an OpenAI-compatible model. Integrations are disabled by default. The project still does not post merge-request comments, send agent feedback, publish skill changes, or execute submitted code. Findings in the sample are illustrative.
 
 ## Requirements
 
@@ -24,7 +24,7 @@ docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=25
 
 The suite also checks static frontend contracts (document language, accessible controls, responsive/focus CSS, and safe text rendering).
 
-All 98 tests pass on both Python 3.12.15 and 3.15.1, using the exact pinned
+All 103 tests pass on both Python 3.12.15 and 3.15.1, using the exact pinned
 Docker image digests from `.gitlab-ci.yml`, with the project mounted read-only
 and container networking disabled. The host has no Python runtime. A live
 GitLab pipeline and its runner controls have not been exercised here.
@@ -63,6 +63,7 @@ results are written to stdout or a file and are **never posted** to GitLab
 | `improve` | `/improve` | – (note only) | code suggestions anchored to added lines, not applied |
 | `ask "<Frage>"` | `/ask` | – (note only) | answer based on diff and context |
 | `update_changelog` | `/update_changelog` | MR title as draft entry | Keep-a-Changelog draft (file not changed) |
+| `compliance` | `/compliance` | regex `pattern` rules of the checklist on added lines | per-rule status (erfüllt / verletzt / nicht prüfbar); violations need an added-line anchor |
 | `help` | `/help` | command overview | – |
 
 ```powershell
@@ -73,9 +74,30 @@ python -m pruefstand.agent_cli --diff changes.diff --project group/project --com
 # GitLab MR (read-only token; URL must start with PRUEFSTAND_GITLAB_URL)
 python -m pruefstand.agent_cli --mr_url https://gitlab.example/group/project/-/merge_requests/12 review
 python -m pruefstand.agent_cli --mr_url https://gitlab.example/group/project/-/merge_requests/12 ask "Welche Fehlerfälle sind nicht getestet?"
+# local git checkout: <base>...HEAD (PR-Agent's local provider)
+python -m pruefstand.agent_cli --local --base origin/main review
+# team checklist
+python -m pruefstand.agent_cli --local --checklist examples/compliance-checklist.toml compliance
 # settings override, PR-Agent style
 python -m pruefstand.agent_cli --diff changes.diff --project p --commit abcdef0 --pr_reviewer.num_max_findings=3 review
 ```
+
+**Local git provider.** `--local [--repo PATH] [--base REF]` reads
+`git diff <base>...HEAD`, the HEAD commit message and branch. Only read-only git
+commands run, with external diff drivers, textconv filters, fsmonitor and pagers
+disabled; `--base` must be a plain ref. The project name defaults to the
+directory name (`--project` overrides it).
+
+**Compliance checklist.** `compliance` checks the MR against a TOML checklist
+(`examples/compliance-checklist.toml`) given by `--checklist` or
+`PRUEFSTAND_COMPLIANCE_FILE`, never by `.pruefstand.toml`, because its content is
+sent to the model. Rules with a `pattern` (Python regex, at most 200 characters,
+applied to the first 2,000 characters of each added line) are checked
+deterministically; hits become schema-v2 findings without the line content. The
+model may set statuses for the remaining rules, but cannot override a pattern
+hit, and a model violation without an added-line anchor counts as
+"nicht prüfbar". `--fail-on-findings` also applies to `compliance`. Treat
+checklists as trusted operator input: a pathological regex can be slow.
 
 Output is Markdown by default (`--format json` emits the tool result; for
 `review` the `report` field is a schema-v2 report). `--fail-on-findings` returns
