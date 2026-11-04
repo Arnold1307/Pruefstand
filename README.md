@@ -24,7 +24,7 @@ docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=25
 
 The suite also checks static frontend contracts (document language, accessible controls, responsive/focus CSS, and safe text rendering).
 
-All 106 tests pass on both Python 3.12.15 and 3.15.1, using the exact pinned
+All 109 tests pass on both Python 3.12.15 and 3.15.1, using the exact pinned
 Docker image digests from `.gitlab-ci.yml`, with the project mounted read-only
 and container networking disabled. The host has no Python runtime. A live
 GitLab pipeline and its runner controls have not been exercised here.
@@ -189,6 +189,25 @@ secret. The opt-in guard also checks removed/context lines and loaded context
 before sending, but its heuristic cannot prove a diff is secret-free.
 Configure only a provider approved for the source data.
 Responses must validate against report schema v2 and cite an added line.
+
+**OpenRouter.** Set `PRUEFSTAND_LLM_BASE_URL=https://openrouter.ai/api/v1` and a
+model slug from openrouter.ai/models as `PRUEFSTAND_LLM_MODEL`. For this host
+the handler adds `provider.require_parameters=true` (JSON mode is never
+silently dropped), `provider.data_collection="deny"` (only providers that do not
+store or train on data) and, with `PRUEFSTAND_LLM_OPENROUTER_ZDR=true`,
+`provider.zdr=true` (zero-data-retention endpoints only). `temperature` is not
+sent there, because requiring it would exclude models without sampling
+parameters; use `--record`/`--replay` for reproducibility. Error objects in
+HTTP 200 bodies and truncated answers are rejected without echoing their text.
+OpenRouter is an additional processor between Prüfstand and the model
+provider; it must be approved like any provider before real source code is sent.
+
+`scripts/openrouter-smoke.ps1 -Model <slug> [-Zdr]` runs `review`, `describe`,
+`improve` and `compliance` on synthetic diffs only (`examples/smoke/`,
+selected `eval/cases/`) in the pinned container. It needs `OPENROUTER_API_KEY`
+in the environment, passes it to Docker by name only, and writes Markdown
+results plus `model.jsonl` (fingerprints and model output, no prompts) to
+`%TEMP%\pruefstand-openrouter-smoke`.
 
 To prepare a report for a downstream agent, use
 `python -m pruefstand.handoff_cli report.json --output handoff.json`; the
