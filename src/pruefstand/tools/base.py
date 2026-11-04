@@ -51,12 +51,14 @@ class BaseTool:
     section = ""
 
     def __init__(self, mr: MergeRequest, settings: Settings, handler: AiHandler | None = None,
-                 *, context_loader: ContextLoader = configured_context, args: list[str] | None = None) -> None:
+                 *, context_loader: ContextLoader = configured_context, args: list[str] | None = None,
+                 options: dict[str, Any] | None = None) -> None:
         self.mr = mr
         self.settings = settings
         self.handler = handler
         self.context_loader = context_loader
         self.args = args or []
+        self.options = options or {}
         self.notes: list[str] = []
         self.patches: list[FilePatch] = parse_unified_diff(mr.diff)
         self.scan = scan_unified_diff(mr.diff, project=mr.project, commit_sha=mr.commit_sha,

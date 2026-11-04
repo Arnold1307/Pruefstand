@@ -103,3 +103,52 @@ class LocalDiffProvider(GitProvider):
             raise ValueError(f"diff exceeds {MAX_DIFF_CHARS} characters")
         return MergeRequest(project=self.project, commit_sha=self.commit_sha, diff=diff,
                             title=self.title, description=self.description)
+
+
+_REF = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/@{}~^-]{0,199}$")
+# Neutralise repository-controlled git features that could execute programs:
+# external diff drivers, textconv filters, fsmonitor hooks and pagers.
+_SAFE_GIT = ("git", "-c", "core.fsmonitor=false", "-c", "diff.external=", "-c", "core.pager=cat",
+             "--no-pager")
+
+
+class LocalGitProvider(GitProvider):
+    """Reads ``git diff <base>...HEAD`` from a local checkout (cf. PR-Agent's local provider).
+
+    Only read-only git plumbing runs; external diff and textconv drivers are
+    disabled. Nothing from the checkout is executed by Prüfstand.
+    """
+
+    def __init__(self, repo: Path, *, base: str = "main", project: str = "", timeout: int = 30) -> None:
+        if not _REF.fullmatch(base) or base.startswith("-") or ".." in base:
+            raise ValueError("base must be a plain git ref, e.g. main or origin/main")
+        self.repo, self.base, self.timeout = repo.resolve(), base, timeout
+        self.project = project or self.repo.name
+
+    def _git(self, *args: str, limit: int = 100_000) -> str:
+        import subprocess  # local import: only this provider spawns a process
+
+        try:
+            completed = subprocess.run([*_SAFE_GIT, *args], cwd=self.repo, capture_output=True,
+                                       timeout=self.timeout, check=False,
+                                       env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_EXTERNAL_DIFF": "",
+                                            "GIT_PAGER": "cat"})
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise IntegrationError(f"git is unavailable ({type(exc).__name__})") from None
+        if completed.returncode != 0:
+            raise IntegrationError(f"git {args[0]} failed with exit code {completed.returncode}")
+        if len(completed.stdout) > limit:
+            raise ValueError(f"git {args[0]} output exceeds {limit} bytes")
+        return completed.stdout.decode("utf-8", errors="replace")
+
+    def get_merge_request(self) -> MergeRequest:
+        sha = self._git("rev-parse", "--verify", "HEAD^{commit}").strip()
+        if not _SHA.fullmatch(sha):
+            raise IntegrationError("git did not return a valid HEAD SHA")
+        diff = self._git("diff", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=3",
+                         f"{self.base}...{sha}", "--", limit=MAX_DIFF_CHARS)
+        title = self._git("log", "-1", "--format=%s", sha).strip()[:1_000]
+        body = self._git("log", "-1", "--format=%b", sha).strip()[:20_000]
+        branch = self._git("rev-parse", "--abbrev-ref", "HEAD").strip()[:500]
+        return MergeRequest(project=self.project, commit_sha=sha.lower(), diff=diff, title=title,
+                            description=body, source_branch=branch, target_branch=self.base)

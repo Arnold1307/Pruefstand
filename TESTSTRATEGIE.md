@@ -18,7 +18,7 @@ Die Teststrategie stellt sicher, dass der Prüfstand als deterministisches, sich
        /            Vertragstests            \    Modell-Guard, Feedback-Schema)
       /---------------------------------------\
      /          Unit- & Schematests            \  (Diff-Scanner, Report-Validator,
-    /        (98 Tests, Python 3.12 / 3.15)     \  Frontend-Verträge, NoRedirect)
+    /        (103 Tests, Python 3.12 / 3.15)     \  Frontend-Verträge, NoRedirect)
    /---------------------------------------------\
 ```
 
@@ -39,4 +39,4 @@ Die Teststrategie stellt sicher, dass der Prüfstand als deterministisches, sich
   - `python:3.12.15-alpine3.24` (`sha256:b658b05ce9c4eb97ec6fc19424818a1f31993659c2b505a532f470e83807815d`)
   - `python:3.15.1-alpine3.23` (`sha256:cb295b554dbbea09b2c0e6e6d9ce55f051347c902fbb611e618c071addfb30a3`)
 - **Sicherheitsisolation:** Container laufen mit `--network none`, `--read-only` und separatem TMPFS.
-- **Aktueller Stand:** **98 Tests bestanden (0 Fehler, 0 Warnungen).**
+- **Aktueller Stand:** **103 Tests bestanden (0 Fehler, 0 Warnungen).**
