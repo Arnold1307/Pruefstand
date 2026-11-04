@@ -110,6 +110,18 @@ class GitLabReadAdapterTests(unittest.TestCase):
 
 
 class ContextAdapterTests(unittest.TestCase):
+    def test_context_endpoint_requires_exact_host_allowlist(self):
+        with patch.dict(os.environ, {"PRUEFSTAND_CONTEXT_ALLOWED_HOSTS": "skills.example,mcp.example"}, clear=True):
+            SkillPlatformClient("https://skills.example", "reader-token")
+            CompanyMcpClient("https://mcp.example/mcp", "reader-token")
+            with self.assertRaisesRegex(IntegrationError, "allowlist"):
+                CompanyMcpClient("https://other.example/mcp", "reader-token")
+
+    def test_context_endpoint_rejects_private_ip_even_if_allowlisted(self):
+        with patch.dict(os.environ, {"PRUEFSTAND_CONTEXT_ALLOWED_HOSTS": "127.0.0.1,10.0.0.2"}, clear=True):
+            with self.assertRaisesRegex(IntegrationError, "public host"):
+                SkillPlatformClient("https://10.0.0.2", "reader-token")
+
     def test_skill_platform_search_is_read_only_and_deduplicates_results(self):
         calls = []
 
@@ -117,7 +129,8 @@ class ContextAdapterTests(unittest.TestCase):
             calls.append(url)
             return ([{"skill": {"slug": "payment-logging", "contentMarkdown": "Never log payment data."}}], {})
 
-        with patch("pruefstand.integrations._json_request", side_effect=response):
+        with patch.dict(os.environ, {"PRUEFSTAND_CONTEXT_ALLOWED_HOSTS": "skills.example"}, clear=True), \
+             patch("pruefstand.integrations._json_request", side_effect=response):
             items = SkillPlatformClient("https://skills.example", "reader-token").team_rules("billing")
 
         self.assertEqual(len(items), 1)
@@ -130,8 +143,9 @@ class ContextAdapterTests(unittest.TestCase):
             SkillPlatformClient("http://skills.example", "reader-token")
 
     def test_company_mcp_rejects_non_https(self):
-        with self.assertRaisesRegex(IntegrationError, "HTTPS"):
-            CompanyMcpClient("http://mcp.example/mcp", "reader-token")
+        with patch.dict(os.environ, {"PRUEFSTAND_CONTEXT_ALLOWED_HOSTS": "mcp.example"}, clear=True):
+            with self.assertRaisesRegex(IntegrationError, "HTTPS"):
+                CompanyMcpClient("http://mcp.example/mcp", "reader-token")
 
     def test_mcp_tool_calls_are_initialized_and_read_only(self):
         replies = [
@@ -143,7 +157,8 @@ class ContextAdapterTests(unittest.TestCase):
              {"mcp-session-id": "session-1"}),
         ]
         with patch("pruefstand.integrations._json_request", side_effect=replies) as request:
-            client = CompanyMcpClient("https://mcp.example/mcp/t/team/p/project", "reader-token")
+            with patch.dict(os.environ, {"PRUEFSTAND_CONTEXT_ALLOWED_HOSTS": "mcp.example"}, clear=True):
+                client = CompanyMcpClient("https://mcp.example/mcp/t/team/p/project", "reader-token")
             result = client.call("skill_search", {"query": "security", "type": "PROMPT"})
 
         self.assertEqual(result[0]["name"], "security")
@@ -151,7 +166,8 @@ class ContextAdapterTests(unittest.TestCase):
         self.assertEqual(request.call_args.kwargs["headers"]["Mcp-Session-Id"], "session-1")
 
     def test_mcp_client_error_handling(self):
-        client = CompanyMcpClient("https://mcp.example/mcp", "reader-token")
+        with patch.dict(os.environ, {"PRUEFSTAND_CONTEXT_ALLOWED_HOSTS": "mcp.example"}, clear=True):
+            client = CompanyMcpClient("https://mcp.example/mcp", "reader-token")
 
         with patch("pruefstand.integrations._json_request", return_value=({"error": {"code": -32600}}, {})):
             with self.assertRaisesRegex(IntegrationError, "rejected an MCP request"):

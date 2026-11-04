@@ -7,6 +7,7 @@
   "required": ["handoff_version", "source", "report", "delivery"],
   "properties": {
     "handoff_version": { "type": "integer", "const": 1 },
+    "handoff_id": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
     "source": {
       "type": "object", "additionalProperties": false,
       "required": ["system", "project", "commit_sha"],
@@ -23,9 +24,13 @@
       "type": "object", "additionalProperties": false,
       "required": ["status", "human_review_required"],
       "properties": {
-        "status": { "type": "string", "enum": ["prepared", "delivered"] },
+        "status": { "type": "string", "enum": ["prepared", "delivered", "rejected", "dead_letter"] },
         "human_review_required": { "type": "boolean", "const": true },
-        "delivered_at": { "type": "string", "format": "date-time" }
+        "delivered_at": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string", "minLength": 1 },
+        "attempts": { "type": "integer", "minimum": 1 },
+        "last_error": { "type": "string", "maxLength": 500 },
+        "failed_at": { "type": "string", "format": "date-time" }
       }
     }
   }

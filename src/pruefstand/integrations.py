@@ -8,6 +8,7 @@ contract and separate authorization.
 from __future__ import annotations
 
 import json
+import ipaddress
 import os
 import re
 import urllib.error
@@ -38,11 +39,20 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _secure_endpoint(url: str) -> bool:
+def _secure_endpoint(url: str, *, require_allowlist: bool = False) -> bool:
     parsed = urllib.parse.urlparse(url)
+    hostname = (parsed.hostname or "").rstrip(".").lower()
+    configured_hosts = {host.strip().rstrip(".").lower() for host in
+                        os.getenv("PRUEFSTAND_CONTEXT_ALLOWED_HOSTS", "").split(",") if host.strip()}
     secure_scheme = parsed.scheme == "https" or (parsed.scheme == "http" and parsed.hostname in {
         "localhost", "127.0.0.1", "::1"})
-    return bool(secure_scheme and parsed.hostname and parsed.username is None
+    try:
+        address = ipaddress.ip_address(hostname)
+        public_host = address.is_global
+    except ValueError:
+        public_host = hostname not in {"localhost", "localhost.localdomain"} and "." in hostname
+    allowed = hostname in configured_hosts if require_allowlist else True
+    return bool(secure_scheme and hostname and public_host and allowed and parsed.username is None
                 and parsed.password is None and not parsed.query and not parsed.fragment)
 
 
@@ -156,8 +166,8 @@ class CompanyMcpClient:
     """Minimal Streamable HTTP client for company-mcp's skill_search/load_skill."""
 
     def __init__(self, endpoint: str, token: str, *, timeout: int = 15) -> None:
-        if not _secure_endpoint(endpoint):
-            raise IntegrationError("company-mcp URL must use HTTPS (HTTP is allowed only for loopback development)")
+        if not _secure_endpoint(endpoint, require_allowlist=True):
+            raise IntegrationError("company-mcp URL must use HTTPS, a public host, and an exact configured allowlist entry")
         self.endpoint = endpoint
         self.token = token
         self.timeout = timeout
@@ -256,8 +266,8 @@ class SkillPlatformClient:
     """Read-only search adapter for company-skill-path's /api/skills/search."""
 
     def __init__(self, base_url: str, token: str, *, timeout: int = 15) -> None:
-        if not _secure_endpoint(base_url):
-            raise IntegrationError("Skill Platform URL must use HTTPS (HTTP is allowed only for loopback development)")
+        if not _secure_endpoint(base_url, require_allowlist=True):
+            raise IntegrationError("Skill Platform URL must use HTTPS, a public host, and an exact configured allowlist entry")
         self.base_url = base_url.rstrip("/")
         self.token = token
         self.timeout = timeout
