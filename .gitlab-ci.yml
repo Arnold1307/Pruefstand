@@ -38,6 +38,20 @@ threat-model-gate:
   stage: test
   script:
     - python -m pruefstand.threat_model_gate --model security/FEATURE_THREAT_MODEL_FEEDBACK.md
+    # A merge-request diff can apply the gate to sensitive paths. A missing git
+    # binary or a failed diff must not fail the job, including on the default branch.
+    - |
+      if [ -n "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" ]; then
+        if command -v git >/dev/null 2>&1 && git diff --name-only "${CI_MERGE_REQUEST_DIFF_BASE_SHA}" HEAD > threat-model-changed-files.txt; then
+          python -m pruefstand.threat_model_gate --model security/FEATURE_THREAT_MODEL_FEEDBACK.md --changed-file-list threat-model-changed-files.txt
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+        else
+          echo "threat-model diff unavailable; gate not applied"
+        fi
+      fi
 
 unit-and-smoke-eval:
   stage: test

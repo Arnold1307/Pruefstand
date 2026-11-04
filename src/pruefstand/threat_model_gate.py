@@ -1,4 +1,9 @@
-"""Local feature threat-model structure gate. Offline, with no CVE lookup."""
+"""Local feature threat-model structure gate. Offline, with no CVE lookup.
+
+Changed paths come from repeated --changed-file arguments or from
+--changed-file-list, one repo-relative path per line. This module does not
+call git.
+"""
 
 from __future__ import annotations
 
@@ -38,17 +43,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check a local feature threat model for required structure.")
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--changed-file", action="append", dest="changed_files")
+    parser.add_argument("--changed-file-list", type=Path, dest="changed_file_list")
     args = parser.parse_args(argv)
     try:
         model_text = args.model.read_text(encoding="utf-8")
     except (OSError, UnicodeError):
         print("unreadable model", file=sys.stderr)
         return 2
+    try:
+        changed = _load_changed_paths(args.changed_files, args.changed_file_list)
+    except (OSError, UnicodeError):
+        print("unreadable changed-file list", file=sys.stderr)
+        return 2
     model_path = _normalize(args.model)
-    if args.changed_files is None:
+    if changed is None:
         findings = _structure_findings(model_text, model_path)
     else:
-        findings = evaluate(args.changed_files, model_text)
+        findings = evaluate(changed, model_text)
         for finding in findings:
             if finding["message"] != "missing threat model":
                 finding["path"] = model_path
@@ -57,6 +68,34 @@ def main(argv: list[str] | None = None) -> int:
     if any(item["severity"] == "CRITICAL" for item in findings):
         return 1
     return 0
+
+
+def _load_changed_paths(changed_files: list[str] | None, list_path: Path | None) -> list[str] | None:
+    """Return changed paths, or None when none were supplied.
+
+    No flags, or a list that contains only blank lines and # comments, stays
+    a structure-only check. Reading the list raises OSError or UnicodeError.
+    """
+    if changed_files is None and list_path is None:
+        return None
+    paths = list(changed_files or [])
+    if list_path is not None:
+        paths.extend(_read_changed_file_list(list_path))
+    if not paths:
+        return None
+    return paths
+
+
+def _read_changed_file_list(path: Path) -> list[str]:
+    """Read one repo-relative path per line. Blank lines and # comments are ignored."""
+    text = path.read_text(encoding="utf-8")
+    paths = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        paths.append(_normalize(stripped))
+    return paths
 
 
 def _structure_findings(model_text: str | None, path: str) -> list[dict]:
