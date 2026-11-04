@@ -60,7 +60,7 @@ def scan_unified_diff(diff: str, *, project: str, commit_sha: str, rule_version:
             in_hunk = True
             continue
         if not in_hunk and raw.startswith("+++ b/"):
-            path = raw[6:]
+            path = raw[6:].rstrip("\r\n")
             continue
         if not in_hunk and raw.startswith("+++ "):
             path = raw[4:].strip()

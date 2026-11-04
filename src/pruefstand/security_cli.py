@@ -43,7 +43,7 @@ def create_sbom(project_file: Path) -> dict:
         "serialNumber": f"urn:uuid:{uuid.uuid4()}",
         "metadata": {"timestamp": datetime.now(timezone.utc).isoformat(),
                      "tools": {"components": [{"type": "application", "name": "pruefstand-sbom",
-                                                 "version": "0.3.0"}]},
+                                                 "version": "0.4.0"}]},
                      "component": components[0]},
         "components": components,
         "dependencies": [{"ref": components[0]["bom-ref"],

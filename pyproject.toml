@@ -1,6 +1,6 @@
 [project]
 name = "pruefstand-prototype"
-version = "0.3.0"
+version = "0.4.0"
 description = "Read-only prototype for diff scanning and structured review integrations"
 requires-python = ">=3.12"
 dependencies = []
@@ -16,6 +16,10 @@ pruefstand-regression-run = "pruefstand.regression_run_cli:main"
 pruefstand-handoff = "pruefstand.handoff_cli:main"
 pruefstand-feedback = "pruefstand.feedback_cli:main"
 pruefstand-rule-proposals = "pruefstand.proposal_cli:main"
+pruefstand-agent = "pruefstand.agent_cli:main"
+
+[tool.setuptools.package-data]
+pruefstand = ["settings/*.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
