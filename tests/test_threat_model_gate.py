@@ -142,11 +142,57 @@ class ThreatModelGateTests(unittest.TestCase):
         self.assertEqual(stdout, "")
         self.assertEqual(stderr.strip(), "unreadable model")
 
+    def test_changed_file_list_missing_abuse_cases_exits_one(self):
+        text = "## Data flows\n\n## Security verification\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            model = root / "model.md"
+            model.write_text(text, encoding="utf-8")
+            listing = root / "changed.txt"
+            listing.write_text("web/index.html\n\n", encoding="utf-8")
+            code, stdout, stderr = _run(model, changed_list=listing)
+        self.assertEqual(code, 1)
+        self.assertEqual(stderr, "")
+        parsed = _parse(stdout)
+        self.assertEqual(len(parsed), 1)
+        self.assertEqual(parsed[0]["severity"], "CRITICAL")
+        self.assertEqual(parsed[0]["message"], 'missing heading "Abuse cases"')
 
-def _run(model: Path, *changed: str) -> tuple[int, str, str]:
+    def test_changed_file_list_readme_exits_zero(self):
+        with tempfile.TemporaryDirectory() as directory:
+            listing = Path(directory) / "changed.txt"
+            listing.write_text("README.md\n", encoding="utf-8")
+            code, stdout, stderr = _run(_DRAFT, changed_list=listing)
+        self.assertEqual(code, 0)
+        self.assertEqual(stdout, "")
+        self.assertEqual(stderr, "")
+
+    def test_comment_only_changed_file_list_stays_structure_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            listing = Path(directory) / "changed.txt"
+            listing.write_text("# web/index.html\n\n   \n#\n", encoding="utf-8")
+            code, stdout, stderr = _run(_DRAFT, changed_list=listing)
+        self.assertEqual(code, 0)
+        self.assertEqual(stderr, "")
+        findings = _parse(stdout)
+        self.assertTrue(any(item["message"] == "owner is unassigned" for item in findings))
+        self.assertFalse(any(item["severity"] == "CRITICAL" for item in findings))
+
+    def test_unreadable_changed_file_list_exits_two(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "missing.txt"
+            code, stdout, stderr = _run(_DRAFT, changed_list=missing)
+        self.assertEqual(code, 2)
+        self.assertEqual(stdout, "")
+        self.assertEqual(stderr.strip(), "unreadable changed-file list")
+
+
+def _run(model: Path, *changed: str, changed_list: Path | None = None) -> tuple[int, str, str]:
     argv = ["--model", str(model)]
     for path in changed:
         argv.extend(["--changed-file", path])
+    if changed_list is not None:
+        argv.extend(["--changed-file-list", str(changed_list)])
     stdout = io.StringIO()
     stderr = io.StringIO()
     with redirect_stdout(stdout), redirect_stderr(stderr):

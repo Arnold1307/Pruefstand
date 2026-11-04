@@ -13,6 +13,7 @@ from pathlib import Path
 
 from . import __version__
 from .license_policy import evaluate_license, parse_iso_date
+from .manifest_inventory import maven_components, merge_components, npm_components
 
 
 def create_sbom(project_file: Path) -> dict:
@@ -116,6 +117,8 @@ def _run_license_check(output: Path, exceptions_file: Path | None, today: date) 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Create a CycloneDX SBOM from pyproject.toml metadata.")
     parser.add_argument("--project-file", type=Path, default=Path("pyproject.toml"))
+    parser.add_argument("--pom", type=Path, help="optional pom.xml; inventory direct Maven dependencies")
+    parser.add_argument("--package-json", type=Path, help="optional package.json; inventory direct npm dependencies")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--validate", action="store_true", help="validate an existing CycloneDX file instead of generating one")
     parser.add_argument("--license-check", action="store_true", help="check an existing SBOM against the offline license policy")
@@ -130,7 +133,24 @@ def main() -> int:
         for warning in warnings:
             print(f"WARNING: {warning}")
         return 0
+    loaded: list[tuple[str, str]] = []
+    for kind, path in (("maven", args.pom), ("npm", args.package_json)):
+        if path is None:
+            continue
+        try:
+            loaded.append((kind, path.read_text(encoding="utf-8")))
+        except (OSError, UnicodeError):
+            print("unreadable input", file=sys.stderr)
+            return 2
     sbom = create_sbom(args.project_file)
+    if loaded:
+        extra: list[dict] = []
+        for kind, text in loaded:
+            if kind == "maven":
+                extra.extend(maven_components(text))
+            else:
+                extra.extend(npm_components(text))
+        sbom = merge_components(sbom, extra)
     args.output.write_text(json.dumps(sbom, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return 0
 
