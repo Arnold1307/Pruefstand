@@ -1,0 +1,103 @@
+# Integrationen
+
+Alle Integrationen sind standardmäßig **aus** und werden nur über
+Umgebungsvariablen aktiviert. Tokens gehören nie in Kommandozeilenargumente,
+TOML-Dateien oder Berichte; in CI nur geschützte, maskierte Variablen und
+isolierte, kurzlebige Runner verwenden.
+
+## GitLab (nur lesend)
+
+| Variable | Bedeutung |
+| --- | --- |
+| `PRUEFSTAND_GITLAB_URL` | Basis-URL der Instanz (HTTPS; HTTP nur für Loopback) |
+| `PRUEFSTAND_GITLAB_PROJECT` | Projektpfad, z. B. `gruppe/projekt` |
+| `PRUEFSTAND_GITLAB_MR_IID` | MR-Nummer |
+| `PRUEFSTAND_GITLAB_TOKEN` | read-only Token; alternativ `CI_JOB_TOKEN` |
+
+Der Adapter ruft nur die MR-Metadaten und MR-Diffs ab, prüft den Head-SHA vor
+und nach dem Abruf, begrenzt Größe (5 MB) und Seiten (20), folgt keinen
+Weiterleitungen und gibt in Fehlern keine URLs, Header oder Antwortinhalte aus.
+`--mr_url` wird nur akzeptiert, wenn die URL mit `PRUEFSTAND_GITLAB_URL`
+beginnt – ein Token geht nie an einen Host aus der Eingabe.
+
+Bestandsschnittstelle aus v0.3: `python -m pruefstand.integrated_cli --output bericht.json`.
+
+## Modellanbieter
+
+Benötigt **alle** Variablen; fehlt eine, bricht die CLI mit Exit-Code 2 ab:
+
+| Variable | Bedeutung |
+| --- | --- |
+| `PRUEFSTAND_LLM_ENABLED=true` | Modellverarbeitung einschalten |
+| `PRUEFSTAND_LLM_ALLOW_SOURCE=true` | Übertragung von Quellcode ausdrücklich freigeben |
+| `PRUEFSTAND_LLM_BASE_URL` | OpenAI-kompatibler Endpunkt (HTTPS; HTTP nur für Loopback) |
+| `PRUEFSTAND_LLM_MODEL` | Modellname bzw. Slug |
+| `PRUEFSTAND_LLM_API_KEY` | Schlüssel |
+
+Ein Aufruf pro Anfrage, JSON-Modus, keine Tools, keine automatischen
+Wiederholungen, keine Protokollierung von Prompts oder Antworten. Nur einen für
+die Quelltexte freigegebenen Anbieter konfigurieren (Provider-Matrix in
+[`MVP_DECISION.md`](../MVP_DECISION.md)).
+
+| Anbieter | `PRUEFSTAND_LLM_BASE_URL` | Hinweise |
+| --- | --- | --- |
+| OpenAI | `https://api.openai.com/v1` | `temperature=0` wird gesendet |
+| OpenRouter | `https://openrouter.ai/api/v1` | siehe unten |
+| Lokaler Server (LM Studio, Ollama, …) | z. B. `http://localhost:1234/v1` | Daten bleiben auf dem Rechner |
+
+### OpenRouter
+
+Für `openrouter.ai` ergänzt der Handler automatisch:
+
+- `provider.require_parameters=true` – nur Anbieter, die alle Parameter
+  unterstützen; der JSON-Modus wird nicht still verworfen.
+- `provider.data_collection="deny"` – nur Anbieter, die Daten weder speichern
+  noch zum Training nutzen.
+- mit `PRUEFSTAND_LLM_OPENROUTER_ZDR=true` zusätzlich `provider.zdr=true` –
+  nur Zero-Data-Retention-Endpunkte.
+
+`temperature` wird dort nicht gesendet, weil sonst Modelle ohne
+Sampling-Parameter ausgeschlossen würden; Reproduzierbarkeit über
+`--record`/`--replay`. Fehlerobjekte in HTTP-200-Antworten und abgeschnittene
+Antworten (`finish_reason=length`) werden abgelehnt, ohne Fremdtext auszugeben.
+OpenRouter ist ein zusätzlicher Auftragsverarbeiter und muss wie jeder Anbieter
+freigegeben sein, bevor echter Quellcode übertragen wird.
+
+**Smoke-Test mit synthetischen Daten:**
+
+```powershell
+setx OPENROUTER_API_KEY "<schlüssel>"     # einmalig, in eigenem Terminal; danach neues Terminal
+.\scripts\openrouter-smoke.ps1 -Model "<anbieter>/<modell>" [-Zdr]
+```
+
+Das Skript führt `review`, `describe`, `improve` und `compliance` auf
+`examples/smoke/payment-change.diff` und ausgewählten `eval/cases/` im
+gepinnten Container aus, übergibt den Schlüssel nur per Variablenname an
+Docker und schreibt Markdown-Ergebnisse sowie `model.jsonl` nach
+`%TEMP%\pruefstand-openrouter-smoke`. Der Fall `quoted-credential` prüft, dass
+das Secret-Gate den Modellaufruf verhindert.
+
+## Team-Kontext
+
+Wird nur geladen, wenn ein Modell genutzt wird, und vor der Übertragung auf
+Secrets geprüft (Gesamtgrenze 100 000 Zeichen).
+
+| Quelle | Variablen | Zugriff |
+| --- | --- | --- |
+| OpenWiki (lokal) | `PRUEFSTAND_OPENWIKI_DIR` | Markdown-Dateien, keine Symlinks |
+| Company Skill Platform | `PRUEFSTAND_SKILL_PLATFORM_URL`, `PRUEFSTAND_SKILL_PLATFORM_TOKEN` | nur `/api/skills/search` |
+| company-mcp | `PRUEFSTAND_COMPANY_MCP_URL`, `PRUEFSTAND_COMPANY_MCP_TOKEN` | nur `skill_search` und `load_skill` |
+
+## Rückkanal und Feedback
+
+- `python -m pruefstand.handoff_cli bericht.json --output handoff.json` verpackt
+  einen Bericht im Vertrag `schema/agent-handoff.schema.json`
+  (menschlicher Review erforderlich). Für ACTOR/Flightdeck gibt es noch keinen
+  geprüften Empfängervertrag; das Artefakt wird nicht zugestellt.
+- `python -m pruefstand.proposal_cli` erstellt Regelvorschläge aus Befunden, die
+  in mehreren Projekten auftreten – nur als Entwurf, keine Veröffentlichung.
+- Die Review-Oberfläche exportiert menschliche Entscheidungen;
+  `python -m pruefstand.feedback_cli feedback.json` prüft den Export gegen
+  `schema/review-feedback.schema.json`, ohne ihn zu übertragen.
+
+Bedrohungen und Kontrollen: [`THREAT_MODEL.md`](../THREAT_MODEL.md).
