@@ -517,3 +517,21 @@ class OpenRouterHandlerTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True):
             handler = handler_from_env()
         self.assertTrue(handler.openrouter and handler.zdr)
+
+
+class ReviewerRegressionTests(unittest.TestCase):
+    def test_repeated_model_issue_does_not_break_report_validation(self):
+        issue = {"rule_id": "negative-amount", "file": "src/pay.py", "line": 11, "category": "bug",
+                 "severity": "medium", "confidence": 0.6, "title": "Null prüfen",
+                 "explanation": "Null ist erlaubt.", "evidence": "Zeile 11 prüft nur < 0."}
+        handler = FakeHandler({"estimated_effort": True, "key_issues": [issue, dict(issue)]})
+        result = run_command("review", MR, load_settings(), handler, context_loader=no_context)
+        self.assertEqual(len(result.data["report"]["findings"]), 1)
+        # JSON true is not a valid effort score; the heuristic estimate stays.
+        self.assertEqual(result.data["review"]["effort_source"], "Heuristik nach Diffgröße")
+
+    def test_total_team_context_is_bounded(self):
+        from pruefstand.integrations import MAX_CONTEXT_CHARS
+        big = [{"source": f"s{i}", "text": "x" * (MAX_CONTEXT_CHARS // 2 + 1)} for i in range(2)]
+        with self.assertRaisesRegex(IntegrationError, "context exceeds"):
+            run_command("review", MR, load_settings(), FakeHandler({}), context_loader=lambda q: big)

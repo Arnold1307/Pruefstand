@@ -6,7 +6,11 @@ Stand: 4. November 2026 · Status: **Doing – v0.4.0 PR-Agent-Befehlsmodell (re
 
 Der Stand eignet sich als **Technikprototyp und Bericht-Demo**, aber noch nicht als produktionsreifer Review-Dienst oder Merge-Gate.
 
-**Aktueller Arbeitsstand (v0.3.0):**
+**Aktueller Arbeitsstand (v0.4.0):**
+- **PR-Agent-Befehlsmodell:** `pruefstand-agent` mit `review`, `describe`, `improve` (Self-Reflection), `ask`, `update_changelog`, `compliance` und `help`; TOML-Konfiguration und -Prompts, Diff-Kompression mit Zeilenankern, Quellen GitLab, Diff-Datei und lokales Git. Weiterhin read-only, alle Gates gelten. Details: [`docs/AGENT.md`](docs/AGENT.md).
+- **Modellanbieter:** OpenAI-kompatibler Client inkl. OpenRouter (Routing ohne Datensammlung, erzwungener JSON-Modus, optional ZDR); Record/Replay und `--engine agent` für Prompt-Vergleiche im Regressionseval. Ein Live-Lauf gegen einen Anbieter steht aus (`scripts/openrouter-smoke.ps1`).
+
+**Grundlagen aus v0.3.0:**
 - **MVP-Entscheidung gezeichnet:** [`MVP_DECISION.md`](MVP_DECISION.md) definiert verbindliche Systemgrenzen, Zielgruppen, Ausschlussregeln, Provider-Matrix und Release-Gate-Schwellen.
 - **GitLab-Adapter & Transport gehärtet:** Prüft den MR-Head-SHA vor und nach dem Diffabruf, bricht bei Commit-Wechsel oder Paginierungslimit (>20 Seiten) ab, fängt Rename/Delete/Binary-Diffs sauber ab und blockiert Weiterleitungen via `_NoRedirect`. HTTP-Fehler redigieren Tokens und vertrauliche Parameter.
 - **MCP- & Skill-Platform-Clients:** Strikte HTTPS-Erzwingung, saubere MCP-Fehlerbehandlung (JSON-RPC `error` und Tool `isError`).
@@ -19,9 +23,9 @@ Der Stand eignet sich als **Technikprototyp und Bericht-Demo**, aber noch nicht 
 | --- | --- | --- |
 | **Frontend** | Brauchbarer Prototyp | Statische Einzelseite für Beispielberichte, manuelle JSON-Prüfung und Feedbackexport; Diff-Kontext und Live-Anbindung fehlen. |
 | **Verständlichkeit** | Gut für Demo | Zentrale Begriffe deutsch, Unsicherheit („keine kalibrierte Wahrscheinlichkeit“) transparent; Diff-Kontext und Quellennachweis je Befund noch offen. |
-| **Backend** | Prototyp / CLIs | Lokale Python-CLIs und optionale Integrationsadapter; kein Webdienst, keine Datenbank, keine Benutzerverwaltung. |
-| **Workflow** | Manuell / CI-Artefakt | CI scannt Diff und legt JSON ab; manuelle Ablage im Browser; Handoff und Regelvorschläge vorbereitet, aber noch nicht live verbunden. |
-| **Tests** | 109 Tests (Python 3.12 / 3.15) | Unit-, Komponenten- und Transport-Vertragstests sind solide; Browserinteraktion, Live-GitLab-Pipeline, Modellpfad und echte Regressionseval fehlen. |
+| **Backend** | Prototyp / CLIs | Agenten-CLI nach PR-Agent-Modell, lokale Python-CLIs und optionale Integrationsadapter; kein Webdienst, keine Datenbank, keine Benutzerverwaltung. |
+| **Workflow** | Manuell / CI-Artefakt | CI scannt Diff und legt JSON- sowie Review-/Describe-Markdown ab; manuelle Ablage im Browser; Handoff und Regelvorschläge vorbereitet, aber noch nicht live verbunden. |
+| **Tests** | 111 Tests (Python 3.12 / 3.15) | Unit-, Komponenten- und Transport-Vertragstests sind solide; Browserinteraktion, Live-GitLab-Pipeline, Live-Modellpfad und echte Regressionseval fehlen (Modellpfad nur mit simulierten und aufgezeichneten Antworten getestet). |
 | **Eval-Daten** | Synthetisch (10 Fälle) | Bisher nur Heuristik-Smoke-Tests; keine unabhängig gelabelten Realdaten für Fehler, Tests oder Architektur. |
 
 ## Zielworkflow

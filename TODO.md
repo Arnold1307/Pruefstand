@@ -13,9 +13,13 @@ Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festge
 
 ## PR-Agent-Angleichung (v0.4.0)
 
-- [x] Befehlsmodell nach PR-Agent: `pruefstand-agent review|describe|improve|ask`, TOML-Konfiguration und -Prompts, read-only Provider (GitLab, lokaler Diff), Diff-Kompression mit Zeilennummern, Markdown-/JSON-Ausgabe. Alle Gates (Secret-Scan zuerst, doppelte Modellfreigabe, Zeilenanker) gelten weiter.
-- [ ] Modellpfad der Werkzeuge (inkl. Self-Reflection) gegen einen freigegebenen Provider und ein isoliertes GitLab-Testprojekt prüfen; Prompts über das Regressionseval vergleichen.
-- [x] Self-Reflection-Bewertung für `improve`, konfigurierbare Label-Vorschläge in `describe`, `update_changelog` als Entwurf, `help`; Review-Oberfläche lädt `review`-JSON des Agenten.
+- [x] Befehlsmodell nach PR-Agent: `pruefstand-agent review|describe|improve|ask|update_changelog|compliance|help`, TOML-Konfiguration und -Prompts, read-only Provider (GitLab, Diff-Datei, lokales Git), Diff-Kompression mit Zeilennummern, Markdown-/JSON-Ausgabe. Alle Gates (Secret-Scan zuerst, doppelte Modellfreigabe, Zeilenanker) gelten weiter.
+- [x] Self-Reflection für `improve`, konfigurierbare Labels in `describe`, Compliance-Checklisten, Record/Replay, `regression_run_cli --engine agent`, OpenRouter-Routing ohne Datensammlung; Review-Oberfläche lädt `review`-JSON.
+- [x] Dokumentation: README (deutsch), `docs/AGENT.md`, `docs/INTEGRATIONEN.md`, `docs/BERICHTSVERTRAG.md`, `CHANGELOG.md`.
+- [ ] **Live-Modelltest:** `OPENROUTER_API_KEY` setzen und `scripts/openrouter-smoke.ps1 -Model <slug>` ausführen; Ergebnisse auswerten, Aufzeichnung (`model.jsonl`) ablegen. Erst danach Prompts auf `train`/`validation` vergleichen.
+- [ ] Anbieterfreigabe: OpenRouter bzw. Zielanbieter in die Provider-Matrix (`MVP_DECISION.md`) aufnehmen, bevor echter Quellcode übertragen wird.
+- [ ] Agenten-CI-Job (`pruefstand-review.md`, `pruefstand-describe.md`) in einem isolierten GitLab-Testprojekt validieren.
+- [ ] Paketinstallation (`pip install`) der Einstiegspunkte testen; Build-Backend in `pyproject.toml` festlegen.
 - [ ] Bewusst offen, braucht Receiver-Vertrag und Security-Review: Veröffentlichen als MR-Kommentar (`publish_output`), Webhook-Betrieb, Labels am MR setzen, Changelog committen, übernehmbare Vorschläge.
 
 ## 1. Befund-Rückkanal und Team-Regeln

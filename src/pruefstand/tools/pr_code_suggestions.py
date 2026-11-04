@@ -10,7 +10,7 @@ from typing import Any
 
 from ..integrations import IntegrationError
 from ..markdown import render_suggestions
-from .base import BaseTool, InvalidModelItem, ToolResult, safe_text
+from .base import BaseTool, InvalidModelItem, ToolResult, is_int, safe_text
 
 LABELS = {"possible bug", "security", "performance", "maintainability", "tests", "other"}
 MAX_SPAN = 200
@@ -33,8 +33,7 @@ class PRCodeSuggestions(BaseTool):
                 file = item.get("file")
                 start, end = item.get("start_line"), item.get("end_line", item.get("start_line"))
                 if (not isinstance(file, str) or file not in added_by_file
-                        or not isinstance(start, int) or isinstance(start, bool)
-                        or not isinstance(end, int) or isinstance(end, bool)
+                        or not is_int(start) or not is_int(end)
                         or start not in added_by_file[file] or not start <= end <= start + MAX_SPAN):
                     raise InvalidModelItem("suggestion must start on an added line")
                 label = item.get("label") if item.get("label") in LABELS else "other"
@@ -63,8 +62,7 @@ class PRCodeSuggestions(BaseTool):
             if not isinstance(item, dict):
                 continue
             index, score = item.get("index"), item.get("score")
-            if (isinstance(index, int) and not isinstance(index, bool) and 0 <= index < len(suggestions)
-                    and isinstance(score, int) and not isinstance(score, bool) and 0 <= score <= 10):
+            if is_int(index) and 0 <= index < len(suggestions) and is_int(score) and 0 <= score <= 10:
                 try:
                     why = safe_text(item.get("why", ""), "why", 500, allow_empty=True)
                 except InvalidModelItem:

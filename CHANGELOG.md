@@ -1,0 +1,69 @@
+# Changelog
+
+Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen
+folgen dem Prototyp-Stand in `pyproject.toml`.
+
+## [0.4.0] – 2026-11-04
+
+PR-Agent-Befehlsmodell auf Basis der v0.3-Bausteine; weiterhin read-only.
+
+### Added
+- `pruefstand-agent` mit den Befehlen `review`, `describe`, `improve`, `ask`,
+  `update_changelog`, `compliance` und `help` (ein Werkzeug je Befehl in `tools/`).
+- Geschichtete TOML-Konfiguration (`settings/configuration.toml`,
+  `.pruefstand.toml`, `--abschnitt.schluessel=wert`) mit Schlüssel-, Typ- und
+  Bereichsprüfung; Prompts in `settings/prompts.toml`.
+- Diff-Parser und Kompression mit `__new hunk__`/`__old hunk__`-Zeilennummern;
+  ausgelassene Dateien werden im Ergebnis genannt.
+- Quellen: GitLab per `--mr_url` (nur unterhalb von `PRUEFSTAND_GITLAB_URL`),
+  Diff-Datei, lokaler Git-Checkout (`--local`, gehärtete git-Aufrufe).
+- `improve` mit Self-Reflection (zweiter Modellaufruf, Bewertung 0–10, Schwelle).
+- `compliance` gegen Team-Checklisten in TOML; Regex-Regeln auch ohne Modell.
+- Record/Replay von Modellantworten (`--record`, `--replay`) und
+  `regression_run_cli --engine agent` für Prompt-Vergleiche.
+- OpenRouter-Unterstützung: Routing nur zu Anbietern ohne Datensammlung, mit
+  erzwungenem JSON-Modus, optional Zero Data Retention;
+  `scripts/openrouter-smoke.ps1` für Tests mit synthetischen Diffs.
+- Markdown- und JSON-Ausgabe; die Review-Oberfläche lädt `review`-JSON.
+- CI-Artefakte `pruefstand-review.md` und `pruefstand-describe.md`.
+- Dokumentation unter `docs/` (Agent, Integrationen, Berichtsvertrag), dieses Changelog.
+
+### Changed
+- README neu strukturiert (deutsch); Detailreferenzen nach `docs/` verschoben.
+- Modellantworten: Fehlerobjekte in HTTP-200-Antworten und abgeschnittene
+  Antworten werden abgelehnt; eine umschließende Markdown-Code-Fence wird toleriert.
+- Versionsangaben in MCP-Client und SBOM stammen aus `pruefstand.__version__`.
+
+### Fixed
+- Secret-Scanner übernahm den Zeilenumbruch des `+++ b/`-Headers in den
+  Dateipfad (sichtbar im Beleg; Befund-IDs von Secret-Funden ändern sich einmalig).
+- Ein vom Modell wiederholter Befund führte zu doppelten IDs und damit zum
+  Abbruch der Berichtsvalidierung.
+- Gesamtgröße des Team-Kontexts ist im Agentenpfad wie im v0.3-Pfad auf
+  100 000 Zeichen begrenzt.
+
+### Security
+- Ein Token wird nie an einen Host aus `--mr_url` gesendet.
+- MR-Titel, -Beschreibung, Fragen, Checklisten und Team-Kontext werden vor
+  einer Modellanfrage auf Secrets geprüft; Modelltexte mit Secret-Indikatoren
+  werden verworfen; Markdown maskiert HTML aus Modelltexten.
+- `config.publish_output=true` wird abgelehnt.
+
+## [0.3.0] – 2026-10-27
+
+### Added
+- Opt-in-Adapter: GitLab-MR-Diffs (read-only), OpenAI-kompatibles Modell,
+  Company Skill Platform, company-mcp, OpenWiki.
+- Agenten-Handoff-Artefakt, Feedback-Export der Review-Oberfläche,
+  Regelvorschläge, Regressionseval-Format mit Runner und Scorer, SBOM-Erzeugung,
+  Security-/Compliance-Evidenzregister.
+
+### Security
+- Head-SHA-Prüfung vor/nach dem Diffabruf, Größen- und Seitengrenzen, keine
+  Weiterleitungen, redigierte HTTP-Fehler, Secret-Gate vor Modellübertragung.
+
+## [0.2.0]
+
+### Changed
+- Report-Schema v2: `rule_id` Pflicht, `evidence` immer String; v1 wird abgelehnt
+  (Migration in [`docs/BERICHTSVERTRAG.md`](docs/BERICHTSVERTRAG.md)).

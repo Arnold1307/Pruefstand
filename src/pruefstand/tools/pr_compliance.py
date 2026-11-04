@@ -8,28 +8,26 @@ deterministically on added lines, so the command is useful without a model.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from pathlib import Path
 from typing import Any
 
-from ..config import ConfigError, _load_toml
+from ..config import ConfigError, load_toml
 from ..diff_scan import contains_secret_indicators
 from ..markdown import render_compliance
 from ..report import CATEGORIES, MAX_FINDINGS, SEVERITIES, validate_report
-from .base import BaseTool, InvalidModelItem, ToolResult, safe_text
+from .base import RULE_ID, BaseTool, InvalidModelItem, ToolResult, is_int, safe_text, stable_id
 
 MAX_RULES = 50
 MAX_PATTERN = 200
 MAX_LINE_SCAN = 2_000
-_RULE_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,79}$")
 _RULE_KEYS = {"id", "title", "description", "category", "severity", "pattern"}
 STATUSES = ("erfüllt", "verletzt", "nicht prüfbar")
 
 
 def load_checklist(path: Path) -> list[dict[str, Any]]:
-    data = _load_toml(path)
+    data = load_toml(path)
     if set(data) - {"rules"}:
         raise ConfigError("checklist may only contain [[rules]] tables")
     rules = data.get("rules")
@@ -41,7 +39,7 @@ def load_checklist(path: Path) -> list[dict[str, Any]]:
         if not isinstance(rule, dict) or set(rule) - _RULE_KEYS:
             raise ConfigError(f"{prefix} has unknown fields")
         rule_id, title = rule.get("id"), rule.get("title")
-        if not isinstance(rule_id, str) or not _RULE_ID.fullmatch(rule_id) or rule_id in seen:
+        if not isinstance(rule_id, str) or not RULE_ID.fullmatch(rule_id) or rule_id in seen:
             raise ConfigError(f"{prefix}.id must be a unique kebab-case id")
         if not isinstance(title, str) or not 0 < len(title) <= 200:
             raise ConfigError(f"{prefix}.title must be 1–200 characters")
@@ -67,7 +65,7 @@ def load_checklist(path: Path) -> list[dict[str, Any]]:
 
 
 def _finding_id(rule: str, file: str, line: int) -> str:
-    return "PS-CMP-" + hashlib.sha256(f"{rule}:{file}:{line}".encode("utf-8")).hexdigest()[:12]
+    return stable_id("PS-CMP", rule, file, line)
 
 
 class PRCompliance(BaseTool):
@@ -121,7 +119,7 @@ class PRCompliance(BaseTool):
                 continue
             try:
                 file, line = item.get("file"), item.get("line")
-                if not isinstance(line, int) or isinstance(line, bool) or (file, line) not in added:
+                if not is_int(line) or (file, line) not in added:
                     raise InvalidModelItem("violation must cite an added line")
                 if _finding_id(rule["id"], file, line) in {f["id"] for f in findings}:
                     continue

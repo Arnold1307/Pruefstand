@@ -23,7 +23,7 @@ class ConfigError(ValueError):
     """Configuration file or override is invalid."""
 
 
-def _load_toml(path: Path) -> dict[str, Any]:
+def load_toml(path: Path) -> dict[str, Any]:
     try:
         raw = path.read_bytes()
     except OSError as exc:
@@ -110,10 +110,10 @@ def parse_overrides(args: list[str]) -> list[tuple[str, str, str]]:
 
 def load_settings(config_path: Path | None = None,
                   overrides: list[tuple[str, str, str]] | None = None) -> Settings:
-    data = _load_toml(SETTINGS_DIR / "configuration.toml")
-    prompts = _load_toml(SETTINGS_DIR / "prompts.toml")
+    data = load_toml(SETTINGS_DIR / "configuration.toml")
+    prompts = load_toml(SETTINGS_DIR / "prompts.toml")
     if config_path is not None:
-        for section, values in _load_toml(config_path).items():
+        for section, values in load_toml(config_path).items():
             if not isinstance(values, dict):
                 raise ConfigError(f"settings section {section} must be a table")
             for key, value in values.items():
