@@ -9,13 +9,20 @@ be confirmed by the responsible security, legal, privacy, and compliance owners.
 - `.gitlab-ci.yml` includes GitLab SAST and dependency-scanning v2 templates.
 - The repository emits a CycloneDX 1.5 SBOM from declared `pyproject.toml`
   metadata. It is intentionally labelled `NOASSERTION` when the package license
-  is undeclared. This small generator does not resolve transitive dependencies.
+  is undeclared. CI validates the CycloneDX format and application component;
+  it warns about unresolved direct dependencies. This small generator does not
+  resolve installed or transitive dependencies and is not a vulnerability scan.
 - A local generation check produced one application component, zero declared
   dependencies, and `NOASSERTION` for the project license. The generated file
   was temporary; this is not dependency resolution or license clearance.
 - Dependency and license results depend on a supported lockfile, GitLab version,
   configured license tier, package metadata, and runner access. A green job or an
   empty report is not evidence that an unscanned dependency set is clear.
+- The current `pyproject.toml` declares no runtime dependencies and the project
+  has no Python lockfile. GitLab's included Dependency-Scanning template may not
+  produce meaningful Python coverage until a supported lockfile is committed.
+  Confirm analyzer support and results on the target GitLab version before
+  treating the job as a gate.
 - The existing deterministic secret scanner is separate from GitLab's security
   analyzers and remains a prototype heuristic.
 - A local, network-disabled Trivy 0.70.0 check of this checkout on 2026-10-27

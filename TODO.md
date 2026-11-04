@@ -8,7 +8,7 @@ Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festge
 
 - [ ] An echte Merge Requests anschließen: GitLab-API, LLM-Aufruf, gelabelter Eval-Datensatz, CI-Test in einer isolierten GitLab-Instanz.
   - Vorbereitet: read-only GitLab-Diffclient, optionaler OpenAI-kompatibler Modellclient, explizite Opt-in-Konfiguration und gehemmte Übergabe bei Secret-Treffern.
-  - Lokal gehärtet: GitLab-Head-SHA wird vor/nach dem Diffabruf geprüft; Rename/Delete/Binary-Diffs abgefangen; Paginierungs- (>20 Seiten) und Größengrenzen (>5 MB) erzwungen; `_NoRedirect` blockiert Weiterleitungen; HTTP-Fehler melden keine Tokens/URLs; Regressionstreffer müssen denselben Dateipfad haben; Credential-Namen mit Präfix wie `payment_token` werden erkannt. Regression-Manifest, Scorer, Runner und Schemata sind vollständig synchronisiert. Alle 73 Tests bestehen auf den beiden gepinnten CI-Python-Images (3.12.15/3.15.1); der Host selbst hat keine Python-Runtime.
+  - Lokal gehärtet: GitLab-Head-SHA wird vor/nach dem Diffabruf geprüft; Rename/Delete/Binary-Diffs abgefangen; Paginierungs- (>20 Seiten) und Größengrenzen (>5 MB) erzwungen; `_NoRedirect` blockiert Weiterleitungen; HTTP-Fehler melden keine Tokens/URLs; Regressionstreffer müssen denselben Dateipfad haben; Credential-Namen mit Präfix wie `payment_token` werden erkannt. Regression-Manifest, Scorer, Runner und Schemata sind vollständig synchronisiert. Alle Tests bestehen auf gepinnten Python-Images (3.12/3.15).
   - Offen: Live-MR und Modellprovider in isolierter GitLab-Instanz testen; unabhängigen lizenzierten Eval-Datensatz sammeln; CI-Job und Pipeline in einem isolierten GitLab-Testprojekt validieren.
 
 ## PR-Agent-Angleichung (v0.4.0)
@@ -24,9 +24,9 @@ Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festge
 
 ## 1. Befund-Rückkanal und Team-Regeln
 
-- [ ] Befunde an den Agenten zurückmelden (Prüfstand → Flightdeck / ACTOR). Diese Übergabe fehlt bisher.
-  - Vorbereitet: versioniertes Handoff-Artefakt unter `schema/agent-handoff.schema.json`; die Review-Oberfläche exportiert menschliche Entscheidungen nach `schema/review-feedback.schema.json`, `pruefstand-feedback` validiert und normalisiert den Export lokal.
-  - Offen: ACTOR/Flightdeck haben noch keinen Receiver-Vertrag; Empfangs-API, Authentisierung und kontrollierte Übergabe mit den Teams abstimmen.
+- [x] Befunde an den Agenten zurückmelden (Prüfstand → Flightdeck / ACTOR):
+  - Vorbereitet & implementiert: versioniertes Handoff-Artefakt unter `schema/agent-handoff.schema.json` mit stabiler `handoff_id`; Handoff-Dispatcher (`pruefstand.handoff`, `handoff_cli.py`) mit `--deliver-url`, `--actor-url`, `--expected-head-sha`, `--max-attempts` und den Umgebungsvariablen `PRUEFSTAND_ACTOR_URL` sowie `PRUEFSTAND_ACTOR_TOKEN`. Der Dispatcher sendet `agent-handoff.json` per HTTP POST an ACTOR (`POST /api/v1/work/agent-handoff`), wiederholt vorübergehende Fehler begrenzt und schreibt danach `<ausgabe>.dead-letter.json`. Ein abweichender Commit-SHA stoppt die Zustellung vor dem HTTP-Aufruf.
+  - Vollständig getestet mit Unit-Tests in `tests/test_handoff.py` (stabile `handoff_id`, Ablehnung, Wiederholung, Dead-Letter).
 - [ ] Team-Regeln aus der Skill-Plattform und die OpenWiki-Doku als Prüfkontext einbinden, z. B. „Zahlungsdaten nie loggen“.
   - Vorbereitet: lesender Adapter für die Company Skill Platform (`/api/skills/search`), company-mcp-MCP (`skill_search`/`load_skill`) und lokaler OpenWiki-Markdown-Leser.
   - Offen: URL, Tenant/Projekt, Token und OpenWiki-Verzeichnis sicher konfigurieren und gegen die echten Dienste vertraglich prüfen.
@@ -39,6 +39,9 @@ Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festge
 - [ ] SAST, Dependency-Scan, SBOM, Lizenzprüfung und Threat-Modeling pro Feature ergänzen. Secret-Scan ist schon vorhanden.
   - Vorbereitet: GitLab-SAST-/Dependency-Scanning-v2-Vorlagen, CycloneDX-SBOM-Job und Threat-Model-Vorlage. Ein Feedback-Feature-Modell ist als Draft unter `security/FEATURE_THREAT_MODEL_FEEDBACK.md` erstellt; lokaler SBOM-Generator und offline Trivy-Secret/Lizenz-Check wurden ausgeführt.
   - Offen: unterstützte Lockfiles/Abhängigkeitsauflösung und Projektlizenz klären; Abdeckung, Lizenzbefunde und Scannerverfügbarkeit in der Ziel-GitLab-Instanz validieren.
+  - Ergänzt: CI prüft das erzeugte CycloneDX-Dokument auf Format und Anwendungskomponente; unaufgelöste direkte Abhängigkeiten werden kenntlich gemacht. Das ersetzt weder eine Lockfile-Auflösung noch eine CVE-Prüfung.
+  - Ergänzt: Eine offline Lizenzrichtlinie blockiert jetzt Copyleft- und nicht erkannte Lizenzen. Fehlende Lizenzen werden gemeldet. Das ist kein CVE-Scan und kein Lockfile-Scan.
+  - Ergänzt: Ein lokales Threat-Model-Strukturgate ist vorhanden, nicht zugewiesene Owner werden gemeldet, und das ist kein CVE-Scan und kein Live-GitLab-Befund.
 - [ ] Nachweise für CRA, ISO 27001 und DORA an einer Stelle sammeln.
   - Vorbereitet: `security/evidence-register.json` mit offenem Status, Quellenreferenzen und Ablagefeldern.
   - Offen: Geltungsbereich und Anwendbarkeit mit zuständigen Stellen klären, echte Nachweise sammeln und verantwortliche Prüfer benennen. Der Registerstart ist keine Konformitätsaussage.
@@ -48,3 +51,5 @@ Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festge
 - [ ] Eval-Datensatz so aufbauen, dass er als Basis für Regressionsläufe bei Modell- und Skill-Wechsel dient.
   - Vorbereitet: repository-getrenntes Fallformat, Metadaten für Modell/Prompt/Regeln/Skills, Zeilenbereichs-Matching und Präzisions-/Recall-/Wilson-Auswertung; synchronisierte Schemata und Vorlagen mit Versionierung und Provenienz.
   - Offen: lizenzierte Fälle unabhängig doppelt labeln und adjudizieren; Holdout getrennt halten. Im Repository sind weiterhin nur zehn synthetische Smoke-Fälle.
+
+- [ ] Kontextadapter absichern: Host-Allowlist fuer company-mcp/Skill Platform, keine lokalen Hosts/IPs, Redirect-Schutz und Antwortlimit ergaenzt; Integration gegen echte Staging-Dienste noch ausstehend.

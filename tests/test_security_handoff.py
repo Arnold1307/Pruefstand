@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from pruefstand.handoff_cli import main as handoff_main
 from pruefstand.security_cli import create_sbom
+from pruefstand.security_cli import validate_sbom
 
 
 class SecurityAndHandoffTests(unittest.TestCase):
@@ -17,6 +18,19 @@ class SecurityAndHandoffTests(unittest.TestCase):
         self.assertEqual(sbom["bomFormat"], "CycloneDX")
         self.assertEqual(sbom["specVersion"], "1.5")
         self.assertEqual(sbom["components"][0]["properties"][0]["value"], "NOASSERTION")
+
+    def test_sbom_validation_rejects_non_cyclonedx_or_missing_application(self):
+        with self.assertRaisesRegex(ValueError, "CycloneDX"):
+            validate_sbom({"bomFormat": "Other", "components": []})
+        with self.assertRaisesRegex(ValueError, "application"):
+            validate_sbom({"bomFormat": "CycloneDX", "specVersion": "1.5", "components": []})
+
+    def test_generated_sbom_passes_validation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "pyproject.toml"
+            project.write_text('[project]\nname="sample-app"\nversion="1.2.3"\ndependencies=[]\n', encoding="utf-8")
+            sbom = create_sbom(project)
+        self.assertEqual(validate_sbom(sbom), [])
 
     def test_handoff_is_prepared_and_requires_human_review(self):
         with tempfile.TemporaryDirectory() as directory:

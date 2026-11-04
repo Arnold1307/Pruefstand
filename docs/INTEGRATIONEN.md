@@ -88,12 +88,27 @@ Secrets geprüft (Gesamtgrenze 100 000 Zeichen).
 | Company Skill Platform | `PRUEFSTAND_SKILL_PLATFORM_URL`, `PRUEFSTAND_SKILL_PLATFORM_TOKEN` | nur `/api/skills/search` |
 | company-mcp | `PRUEFSTAND_COMPANY_MCP_URL`, `PRUEFSTAND_COMPANY_MCP_TOKEN` | nur `skill_search` und `load_skill` |
 
+FÃ¼r beide HTTP-Kontextquellen muss `PRUEFSTAND_CONTEXT_ALLOWED_HOSTS` eine
+kommagetrennte Liste exakter Hostnamen enthalten (ohne Schema/Port), z. B.
+`skills.example,mcp.example`. Nicht Ã¶ffentliche IP-Adressen und lokale Hostnamen
+werden abgewiesen; Redirects werden nicht verfolgt und Antworten sind auf 5 MB
+begrenzt. HTTP-403- und Timeout-Fehler werden als Integrationsfehler gemeldet;
+Zugangsdaten und Antwortinhalte werden dabei nicht ausgegeben. Die Allowlist
+ist eine administrative Vertrauensgrenze und ersetzt keine Netzsegmentierung.
+
 ## Rückkanal und Feedback
 
 - `python -m pruefstand.handoff_cli bericht.json --output handoff.json` verpackt
   einen Bericht im Vertrag `schema/agent-handoff.schema.json`
   (menschlicher Review erforderlich). Für ACTOR/Flightdeck gibt es noch keinen
   geprüften Empfängervertrag; das Artefakt wird nicht zugestellt.
+  Ist `--deliver-url`, `--actor-url` oder `PRUEFSTAND_ACTOR_URL` gesetzt, geht
+  dasselbe Artefakt per POST hinaus; `handoff_id` bleibt bei gleichen Eingaben
+  stabil. `--expected-head-sha` lehnt abweichende Commits vor dem HTTP-Aufruf
+  ab. Vorübergehende Fehler werden höchstens `--max-attempts` Mal versucht
+  (Abstand 0,2 s, dann 0,5 s); danach schreibt die CLI `<dateiname>.dead-letter.json`.
+  `PRUEFSTAND_ACTOR_TOKEN` wird nur als Header `X-Actor-Handoff-Token` gesendet
+  und nicht in Fehlermeldungen ausgegeben.
 - `python -m pruefstand.proposal_cli` erstellt Regelvorschläge aus Befunden, die
   in mehreren Projekten auftreten – nur als Entwurf, keine Veröffentlichung.
 - Die Review-Oberfläche exportiert menschliche Entscheidungen;
