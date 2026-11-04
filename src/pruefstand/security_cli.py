@@ -10,6 +10,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import __version__
+
 
 def create_sbom(project_file: Path) -> dict:
     metadata = tomllib.loads(project_file.read_text(encoding="utf-8"))
@@ -43,7 +45,7 @@ def create_sbom(project_file: Path) -> dict:
         "serialNumber": f"urn:uuid:{uuid.uuid4()}",
         "metadata": {"timestamp": datetime.now(timezone.utc).isoformat(),
                      "tools": {"components": [{"type": "application", "name": "pruefstand-sbom",
-                                                 "version": "0.4.0"}]},
+                                                 "version": __version__}]},
                      "component": components[0]},
         "components": components,
         "dependencies": [{"ref": components[0]["bom-ref"],

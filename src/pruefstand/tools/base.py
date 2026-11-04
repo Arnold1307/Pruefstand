@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -10,10 +12,22 @@ from ..ai_handler import AiHandler
 from ..config import Settings
 from ..diff_scan import contains_secret_indicators, scan_unified_diff
 from ..git_providers import MergeRequest
-from ..integrations import IntegrationError, configured_context
+from ..integrations import MAX_CONTEXT_CHARS, IntegrationError, configured_context
 from ..pr_processing import CompressedDiff, FilePatch, compress_diff, parse_unified_diff
 
 ContextLoader = Callable[[str], list[dict[str, str]]]
+RULE_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,79}$")
+
+
+def is_int(value: Any) -> bool:
+    """True for real integers; JSON booleans are not line numbers or scores."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def stable_id(prefix: str, *parts: Any) -> str:
+    """Deterministic finding ID, so repeated runs on the same snapshot agree."""
+    digest = hashlib.sha256(":".join(map(str, parts)).encode("utf-8")).hexdigest()[:12]
+    return f"{prefix}-{digest}"
 
 
 class InvalidModelItem(ValueError):
@@ -93,6 +107,8 @@ class BaseTool:
             self.notes.append("Kein prüfbarer Diff im Zeichenbudget: keine Modellanfrage.")
             return False
         self._context = self.context_loader(f"{self.mr.project} review rules")
+        if sum(len(item.get("text", "")) for item in self._context) > MAX_CONTEXT_CHARS:
+            raise IntegrationError("review context exceeds the configured limit")
         if any(contains_secret_indicators(item.get("text", "")) for item in self._context):
             self.notes.append("Mögliche Secrets im Team-Kontext erkannt: keine Modellanfrage.")
             return False

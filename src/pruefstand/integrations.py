@@ -16,7 +16,9 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .diff_scan import contains_secret_indicators, scan_unified_diff
+from .pr_processing import added_locations
 from .report import ReportError, validate_report
 
 MAX_HTTP_BYTES = 5_000_000
@@ -194,7 +196,7 @@ class CompanyMcpClient:
         if not self.initialized:
             self._rpc("initialize", {"protocolVersion": _MCP_VERSION,
                                       "capabilities": {},
-                                      "clientInfo": {"name": "pruefstand", "version": "0.4.0"}})
+                                      "clientInfo": {"name": "pruefstand", "version": __version__}})
             self._rpc("notifications/initialized", notification=True)
             self.initialized = True
         result = self._rpc("tools/call", {"name": name, "arguments": arguments})
@@ -346,32 +348,8 @@ def review_with_openai_compatible_model(diff: str, *, project: str, commit_sha: 
     if (report["project"] != project or report["commit_sha"] != commit_sha.lower()
             or report["rule_version"] != rule_version):
         raise IntegrationError("model changed immutable review metadata")
-    added_locations: set[tuple[str, int]] = set()
-    file_path: str | None = None
-    new_line: int | None = None
-    in_hunk = False
-    hunk = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
-    for raw_line in diff.splitlines():
-        if raw_line.startswith("diff --git "):
-            file_path, new_line, in_hunk = None, None, False
-            continue
-        match = hunk.match(raw_line)
-        if match:
-            new_line, in_hunk = int(match.group(1)), True
-            continue
-        if not in_hunk and raw_line.startswith("+++ b/"):
-            file_path = raw_line[6:]
-            continue
-        if not in_hunk:
-            continue
-        if raw_line.startswith("+") and not raw_line.startswith("+++"):
-            if file_path is not None and new_line is not None:
-                added_locations.add((file_path, new_line))
-            if new_line is not None:
-                new_line += 1
-        elif raw_line.startswith(" ") and new_line is not None:
-            new_line += 1
-    if any((finding["file"], finding["line"]) not in added_locations
+    added = added_locations(diff)
+    if any((finding["file"], finding["line"]) not in added
            for finding in report["findings"]):
         raise IntegrationError("model cited a line that is not an added line in the MR diff")
     return report
