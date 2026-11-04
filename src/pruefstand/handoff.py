@@ -205,7 +205,10 @@ def deliver_handoff(
     sleep=time.sleep,
     token: str | None = None,
 ) -> dict:
-    """Send handoff JSON to ACTOR. Retry bounded failures, then dead-letter."""
+    """Send handoff JSON to ACTOR. Retry bounded failures, then dead-letter.
+
+    A missing or blank service token is rejected before any HTTP call.
+    """
     if expected_head_sha is not None:
         actual = str((handoff.get("source") or {}).get("commit_sha", ""))
         if str(expected_head_sha).lower() != actual.lower():
@@ -214,8 +217,13 @@ def deliver_handoff(
             raise HandoffDeliveryError("handoff delivery rejected: commit_sha_mismatch") from None
 
     target_url = normalize_delivery_url(deliver_url)
+    # An explicit token, including "", does not fall back to the environment.
     resolved_token = token if token is not None else os.environ.get("PRUEFSTAND_ACTOR_TOKEN")
-    header_token = resolved_token if resolved_token else None
+    header_token = resolved_token.strip() if isinstance(resolved_token, str) else ""
+    if not header_token:
+        handoff["delivery"]["status"] = "rejected"
+        handoff["delivery"]["reason"] = "missing_actor_token"
+        raise HandoffDeliveryError("handoff delivery rejected: missing_actor_token") from None
 
     try:
         attempts = int(max_attempts)

@@ -102,13 +102,25 @@ ist eine administrative Vertrauensgrenze und ersetzt keine Netzsegmentierung.
   einen Bericht im Vertrag `schema/agent-handoff.schema.json`
   (menschlicher Review erforderlich). Für ACTOR/Flightdeck gibt es noch keinen
   geprüften Empfängervertrag; das Artefakt wird nicht zugestellt.
-  Ist `--deliver-url`, `--actor-url` oder `PRUEFSTAND_ACTOR_URL` gesetzt, geht
-  dasselbe Artefakt per POST hinaus; `handoff_id` bleibt bei gleichen Eingaben
-  stabil. `--expected-head-sha` lehnt abweichende Commits vor dem HTTP-Aufruf
+  Ist `--deliver-url`, `--actor-url` oder `PRUEFSTAND_ACTOR_URL` gesetzt und
+  das Dienst-Token vorhanden, geht dasselbe Artefakt per POST hinaus;
+  `handoff_id` bleibt bei gleichen Eingaben stabil. `--expected-head-sha` lehnt abweichende Commits vor dem HTTP-Aufruf
   ab. Vorübergehende Fehler werden höchstens `--max-attempts` Mal versucht
   (Abstand 0,2 s, dann 0,5 s); danach schreibt die CLI `<dateiname>.dead-letter.json`.
   `PRUEFSTAND_ACTOR_TOKEN` wird nur als Header `X-Actor-Handoff-Token` gesendet
   und nicht in Fehlermeldungen ausgegeben.
+
+`deliver_handoff` prüft `expected_head_sha` zuerst. Ein abweichender SHA setzt
+`delivery.status` auf `rejected` und `delivery.reason` auf `commit_sha_mismatch`,
+auch wenn das Token fehlt. Danach lehnt ein fehlendes, leeres oder nur aus
+Leerzeichen bestehendes Token mit dem Grund `missing_actor_token` ab. In beiden
+Fällen gibt es keinen HTTP-Aufruf, keinen Retry und keine Dead-Letter-Datei.
+Ein explizites `token=""` liest `PRUEFSTAND_ACTOR_TOKEN` nicht; ein weggelassenes
+Argument liest die Variable. Nur ein nicht-leerer Wert geht als Header
+`X-Actor-Handoff-Token` hinaus. Ohne `--deliver-url` bleibt das Artefakt
+`prepared`. Die CLI beendet eine Ablehnung mit Exit-Code 2. Eine
+Dead-Letter-Datei entsteht nur bei Status `dead_letter`.
+
 - `python -m pruefstand.proposal_cli` erstellt Regelvorschläge aus Befunden, die
   in mehreren Projekten auftreten – nur als Entwurf, keine Veröffentlichung.
 - Die Review-Oberfläche exportiert menschliche Entscheidungen;
