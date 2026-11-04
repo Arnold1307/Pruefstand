@@ -1,0 +1,23 @@
+diff --git a/src/payments/charge.py b/src/payments/charge.py
+--- a/src/payments/charge.py
++++ b/src/payments/charge.py
+@@ -1,9 +1,17 @@
+ import logging
+
+ logger = logging.getLogger(__name__)
+
+
+-def charge(account, amount):
+-    return account.debit(amount)
++def charge(account, amount, card_number):
++    logger.info("charging card %s", card_number)
++    if amount < 0:
++        raise ValueError("amount must not be negative")
++    fee = amount / account.fee_divisor
++    total = amount + fee
++    if account.balance > total:
++        return account.debit(total)
++    return None
+
+
+ def refund(account, amount):

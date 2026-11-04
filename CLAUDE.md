@@ -28,7 +28,7 @@ Read-only-Prototyp v0.4.0 einer KI-Prüfpipeline für Merge Requests. Überblick
 ## Verifizieren
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests -v   # 106 Tests; beide gepinnten CI-Python-Images lokal grün
+PYTHONPATH=src python -m unittest discover -s tests -v   # 109 Tests; beide gepinnten CI-Python-Images lokal grün
 PYTHONPATH=src python -m pruefstand.eval_cli             # Smoke-Eval, Precision/Recall
 ```
 

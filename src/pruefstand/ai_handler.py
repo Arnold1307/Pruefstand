@@ -1,14 +1,17 @@
 """Model access behind a small handler interface (cf. PR-Agent's BaseAiHandler).
 
-Only an OpenAI-compatible chat-completions endpoint is implemented, without
-extra dependencies. The handler exists only when the environment opts in to
-both model processing and source-code transfer.
+Only an OpenAI-compatible chat-completions endpoint is implemented (OpenAI,
+OpenRouter, local servers), without extra dependencies. The handler exists
+only when the environment opts in to both model processing and source-code
+transfer.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
+import urllib.parse
 from typing import Any, Protocol
 
 from .integrations import IntegrationError, _json_request, _secure_endpoint
@@ -23,33 +26,83 @@ class AiHandler(Protocol):
         """Return the model's JSON object answer."""
 
 
-class OpenAICompatibleHandler:
-    """One request per call: temperature 0, JSON mode, no tools, no retries, no logging."""
+_FENCE = re.compile(r"^```(?:json)?\s*\n(.*)\n```\s*$", re.DOTALL)
 
-    def __init__(self, base_url: str, api_key: str, model: str, *, timeout: int = 60) -> None:
+
+def _parse_json_content(content: Any) -> dict[str, Any]:
+    """Parse the model's JSON object; tolerate one surrounding Markdown code fence."""
+    if not isinstance(content, str):
+        raise IntegrationError("model returned an invalid structured response")
+    text = content.strip()
+    fenced = _FENCE.match(text)
+    if fenced:
+        text = fenced.group(1)
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise IntegrationError("model returned an invalid structured response") from exc
+    if not isinstance(value, dict):
+        raise IntegrationError("model returned an invalid structured response")
+    return value
+
+
+def is_openrouter(base_url: str) -> bool:
+    return (urllib.parse.urlparse(base_url).hostname or "").lower() == "openrouter.ai"
+
+
+class OpenAICompatibleHandler:
+    """One request per call: JSON mode, no tools, no retries, no logging.
+
+    For OpenRouter the request also routes only to providers that support all
+    parameters (so JSON mode is not silently dropped) and that do not collect
+    data; ``zdr`` additionally restricts routing to zero-data-retention
+    endpoints. ``temperature`` is omitted there because requiring it would
+    exclude models that do not accept sampling parameters.
+    """
+
+    def __init__(self, base_url: str, api_key: str, model: str, *, timeout: int = 120,
+                 zdr: bool = False) -> None:
         if not _secure_endpoint(base_url):
             raise IntegrationError("model base URL must use HTTPS (HTTP is allowed only for loopback development)")
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
         self.timeout = timeout
+        self.openrouter = is_openrouter(base_url)
+        self.zdr = zdr
+
+    def request_body(self, system: str, user: str) -> dict[str, Any]:
+        body: dict[str, Any] = {"model": self.model,
+                                "messages": [{"role": "system", "content": system},
+                                             {"role": "user", "content": user}],
+                                "response_format": {"type": "json_object"}}
+        if self.openrouter:
+            body["provider"] = {"require_parameters": True, "data_collection": "deny"}
+            if self.zdr:
+                body["provider"]["zdr"] = True
+        else:
+            body["temperature"] = 0
+        return body
 
     def chat(self, system: str, user: str) -> dict[str, Any]:
-        response, _ = _json_request(
-            self.base_url + "/chat/completions", method="POST",
-            headers={"Authorization": f"Bearer {self.api_key}"},
-            body={"model": self.model, "temperature": 0,
-                  "messages": [{"role": "system", "content": system},
-                               {"role": "user", "content": user}],
-                  "response_format": {"type": "json_object"}},
-            timeout=self.timeout)
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        if self.openrouter:
+            headers["X-Title"] = "Pruefstand"
+        response, _ = _json_request(self.base_url + "/chat/completions", method="POST", headers=headers,
+                                    body=self.request_body(system, user), timeout=self.timeout)
+        # Some gateways report failures inside an HTTP 200 body; never echo their text.
+        if not isinstance(response, dict) or "error" in response:
+            raise IntegrationError("model service reported an error")
         try:
-            value = json.loads(response["choices"][0]["message"]["content"])
-        except (TypeError, KeyError, IndexError, json.JSONDecodeError) as exc:
+            choice = response["choices"][0]
+            if not isinstance(choice, dict) or choice.get("error"):
+                raise IntegrationError("model service reported an error")
+            if choice.get("finish_reason") == "length":
+                raise IntegrationError("model response was truncated (finish_reason=length)")
+            content = choice["message"]["content"]
+        except (TypeError, KeyError, IndexError) as exc:
             raise IntegrationError("model returned an invalid structured response") from exc
-        if not isinstance(value, dict):
-            raise IntegrationError("model returned an invalid structured response")
-        return value
+        return _parse_json_content(content)
 
 
 def handler_from_env() -> OpenAICompatibleHandler | None:
@@ -62,7 +115,8 @@ def handler_from_env() -> OpenAICompatibleHandler | None:
                         ("PRUEFSTAND_LLM_BASE_URL", "PRUEFSTAND_LLM_API_KEY", "PRUEFSTAND_LLM_MODEL"))
     if not base or not key or not model:
         raise IntegrationError("model URL, key, and model must all be configured")
-    return OpenAICompatibleHandler(base, key, model)
+    zdr = os.getenv("PRUEFSTAND_LLM_OPENROUTER_ZDR", "").lower() in _TRUE
+    return OpenAICompatibleHandler(base, key, model, zdr=zdr)
 
 
 MAX_RECORDING_BYTES = 10_000_000
