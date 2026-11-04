@@ -1,6 +1,6 @@
 # Prüfstand prototype
 
-Read-only prototype v0.3.0 for scanning added lines in unified diffs, validating structured review reports, and viewing reports. Opt-in adapters can read GitLab merge-request diffs, load team rules from company-mcp/OpenWiki, and call an OpenAI-compatible model. Integrations are disabled by default. The project still does not post merge-request comments, send agent feedback, publish skill changes, or execute submitted code. Findings in the sample are illustrative.
+Read-only prototype v0.4.0 for scanning added lines in unified diffs, validating structured review reports, and viewing reports. A PR-Agent-style command CLI (`review`, `describe`, `improve`, `ask`) wraps these building blocks. Opt-in adapters can read GitLab merge-request diffs, load team rules from company-mcp/OpenWiki, and call an OpenAI-compatible model. Integrations are disabled by default. The project still does not post merge-request comments, send agent feedback, publish skill changes, or execute submitted code. Findings in the sample are illustrative.
 
 ## Requirements
 
@@ -24,7 +24,7 @@ docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=25
 
 The suite also checks static frontend contracts (document language, accessible controls, responsive/focus CSS, and safe text rendering).
 
-All 73 tests pass on both Python 3.12.15 and 3.15.1, using the exact pinned
+All 92 tests pass on both Python 3.12.15 and 3.15.1, using the exact pinned
 Docker image digests from `.gitlab-ci.yml`, with the project mounted read-only
 and container networking disabled. The host has no Python runtime. A live
 GitLab pipeline and its runner controls have not been exercised here.
@@ -46,6 +46,65 @@ python -m pruefstand.scan_cli changes.diff --project group/project --commit abcd
 ```
 
 The scanner examines added lines for private-key headers, common provider token shapes, and likely quoted or unquoted credential assignments. It does not inspect the full repository, call GitLab, execute code, or send data to a model. Findings are indicators for human review, not proof that a credential is active. The secret text itself is not retained in the output. The heuristic set is intentionally small and can miss secrets or flag false positives; use a dedicated secret scanner for production. Input is capped at 5 million characters, 250,000 diff lines and 500 findings; over-limit scans fail without a partial report. `--fail-on-findings` returns exit code `1` if any finding is reported; default is `0` for a valid scan, even when findings exist.
+
+## Review agent (PR-Agent-style commands)
+
+`pruefstand-agent` follows the command model of
+[PR-Agent](https://github.com/The-PR-Agent/pr-agent): one tool per command,
+one model call per tool, TOML configuration and prompts, PR compression and a
+provider abstraction. It does not take over PR-Agent's publishing behavior:
+results are written to stdout or a file and are **never posted** to GitLab
+(`config.publish_output=true` is rejected).
+
+| Command | PR-Agent equivalent | Without model | With model (opt-in) |
+| --- | --- | --- | --- |
+| `review` | `/review` | local secret findings, size-based effort estimate, test-file hint | adds effort, summary, test/security assessment and up to `num_max_findings` findings; every finding must cite an added line |
+| `describe` | `/describe` | type guess and per-file walkthrough with +/- counts | title suggestion, type, summary, per-file summaries (MR title/description are not changed) |
+| `improve` | `/improve` | – (note only) | code suggestions anchored to added lines, not applied |
+| `ask "<Frage>"` | `/ask` | – (note only) | answer based on diff and context |
+
+```powershell
+$env:PYTHONPATH = "src"
+# local diff file
+python -m pruefstand.agent_cli --diff changes.diff --project group/project --commit abcdef0 review
+python -m pruefstand.agent_cli --diff changes.diff --project group/project --commit abcdef0 --format json describe
+# GitLab MR (read-only token; URL must start with PRUEFSTAND_GITLAB_URL)
+python -m pruefstand.agent_cli --mr_url https://gitlab.example/group/project/-/merge_requests/12 review
+python -m pruefstand.agent_cli --mr_url https://gitlab.example/group/project/-/merge_requests/12 ask "Welche Fehlerfälle sind nicht getestet?"
+# settings override, PR-Agent style
+python -m pruefstand.agent_cli --diff changes.diff --project p --commit abcdef0 --pr_reviewer.num_max_findings=3 review
+```
+
+Output is Markdown by default (`--format json` emits the tool result; for
+`review` the `report` field is a schema-v2 report). `--fail-on-findings` returns
+exit code `1` for `review` when findings exist. Model-provided text is
+HTML-escaped in Markdown output.
+
+**Configuration.** Defaults live in `src/pruefstand/settings/configuration.toml`,
+prompts in `src/pruefstand/settings/prompts.toml`. A `.pruefstand.toml` in the
+working directory (or `--config <file>`) and `--section.key=value` arguments may
+change existing keys only; unknown keys and wrong types are rejected. See
+`examples/pruefstand.toml`. Model opt-in, endpoints and tokens are never read
+from TOML. In CI the job passes an empty `--config`, so an MR cannot change its
+own review settings through a checked-in `.pruefstand.toml`.
+
+**PR compression.** The diff is split per file and rendered with new-file line
+numbers (`__new hunk__` / `__old hunk__`) so findings can be anchored. Files
+with the most added lines go first until `config.max_model_chars` is reached;
+binary, deleted-only and `pr_compression.ignore_globs` files are skipped. Files
+that did not fit are listed in the result notes, so reviewers see what the
+model did not check.
+
+**Gates** (unchanged from the integrated path): the local secret scan always
+runs first; any secret indicator in diff, MR title/description or loaded team
+context blocks model transfer; the model is used only with
+`PRUEFSTAND_LLM_ENABLED=true` and `PRUEFSTAND_LLM_ALLOW_SOURCE=true`. Model items
+that cite a non-added line, use unsupported values or contain secret
+indicators are dropped and counted in the notes.
+
+Not adopted from PR-Agent: comment/webhook publishing, auto-labels, changelog
+updates, committable suggestions, LiteLLM (dependency) and YAML model output
+(JSON is parsed with the standard library).
 
 ## Run the smoke eval
 

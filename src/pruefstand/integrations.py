@@ -81,10 +81,22 @@ def _json_request(url: str, *, method: str = "GET", headers: dict[str, str] | No
 
 def fetch_gitlab_mr_diff(base_url: str, project: str, iid: str, token: str,
                          *, job_token: bool = False) -> tuple[str, str]:
-    """Read one MR diff from GitLab's v4 API and return (diff, source SHA).
+    """Read one MR diff from GitLab's v4 API and return (diff, source SHA)."""
+    snapshot = fetch_gitlab_mr(base_url, project, iid, token, job_token=job_token)
+    return snapshot["diff"], snapshot["sha"]
+
+
+def _meta_text(payload: dict[str, Any], key: str, limit: int = 20_000) -> str:
+    value = payload.get(key)
+    return value[:limit] if isinstance(value, str) else ""
+
+
+def fetch_gitlab_mr(base_url: str, project: str, iid: str, token: str,
+                    *, job_token: bool = False) -> dict[str, str]:
+    """Read one MR snapshot (diff, head SHA, title, description, branches).
 
     The token must be a read-only project/job token. Pagination is bounded and
-    only the MR diffs endpoint is called.
+    only the MR metadata and MR diffs endpoints are called.
     """
     if not re.fullmatch(r"[1-9][0-9]*", iid):
         raise IntegrationError("merge request IID must be a positive integer")
@@ -131,7 +143,11 @@ def fetch_gitlab_mr_diff(base_url: str, project: str, iid: str, token: str,
     latest, _ = _json_request(endpoint, headers=headers)
     if head_sha(latest) != sha:
         raise IntegrationError("MR head changed during diff retrieval; retry against the new snapshot")
-    return "".join(chunks), sha
+    return {"diff": "".join(chunks), "sha": sha,
+            "title": _meta_text(mr, "title", 1_000),
+            "description": _meta_text(mr, "description"),
+            "source_branch": _meta_text(mr, "source_branch", 500),
+            "target_branch": _meta_text(mr, "target_branch", 500)}
 
 
 class CompanyMcpClient:
@@ -178,7 +194,7 @@ class CompanyMcpClient:
         if not self.initialized:
             self._rpc("initialize", {"protocolVersion": _MCP_VERSION,
                                       "capabilities": {},
-                                      "clientInfo": {"name": "pruefstand", "version": "0.3.0"}})
+                                      "clientInfo": {"name": "pruefstand", "version": "0.4.0"}})
             self._rpc("notifications/initialized", notification=True)
             self.initialized = True
         result = self._rpc("tools/call", {"name": name, "arguments": arguments})
