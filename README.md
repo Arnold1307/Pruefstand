@@ -24,7 +24,7 @@ docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=25
 
 The suite also checks static frontend contracts (document language, accessible controls, responsive/focus CSS, and safe text rendering).
 
-All 103 tests pass on both Python 3.12.15 and 3.15.1, using the exact pinned
+All 106 tests pass on both Python 3.12.15 and 3.15.1, using the exact pinned
 Docker image digests from `.gitlab-ci.yml`, with the project mounted read-only
 and container networking disabled. The host has no Python runtime. A live
 GitLab pipeline and its runner controls have not been exercised here.
@@ -137,6 +137,14 @@ Disable with `--pr_code_suggestions.self_reflection=false`.
 `update_changelog` renders a Keep-a-Changelog draft (without a model: the MR
 title); `CHANGELOG.md` is never modified. `help` lists all commands and needs no
 MR source.
+
+**Record and replay.** `--record model.jsonl` appends each live model answer
+with a SHA-256 fingerprint of the exact request (model, system and user
+prompt); prompts and diffs are not stored. `--replay model.jsonl` answers from
+such a file without network access or model opt-in, and fails on any request
+that does not match exactly. All secret and context gates still run before a
+replayed request. The regression runner supports the same options with
+`--engine agent` (see `eval/regression/README.md`).
 
 **Review UI.** `web/index.html` also accepts `--format json review` output and
 displays its embedded schema-v2 report.

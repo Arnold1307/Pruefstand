@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from .agent import COMMANDS, help_text, resolve_command, run_command
-from .ai_handler import handler_from_env
+from .ai_handler import build_handler
 from .config import ConfigError, default_config_path, load_settings, parse_overrides
 from .git_providers import GitLabProvider, GitProvider, LocalDiffProvider, LocalGitProvider
 from .integrations import IntegrationError
@@ -35,6 +35,8 @@ def _parser() -> argparse.ArgumentParser:
                         help="local git checkout: review <base>...HEAD of --repo")
     parser.add_argument("--repo", type=Path, default=Path("."), help="git checkout for --local (default: .)")
     parser.add_argument("--base", default="main", help="base ref for --local (default: main)")
+    parser.add_argument("--record", type=Path, help="append model responses (no prompts) to this JSONL file")
+    parser.add_argument("--replay", type=Path, help="answer from a recording instead of a live model")
     parser.add_argument("--checklist", type=Path, help="compliance: TOML checklist (or PRUEFSTAND_COMPLIANCE_FILE)")
     parser.add_argument("--project", help="project identifier (with --diff; optional with --local)")
     parser.add_argument("--commit", help="commit SHA (with --diff)")
@@ -79,7 +81,8 @@ def main(argv: list[str] | None = None) -> int:
         output_format = args.format or settings.get("config", "output_format")
         mr = _provider(args, parser).get_merge_request()
         checklist = args.checklist or os.getenv("PRUEFSTAND_COMPLIANCE_FILE") or None
-        result = run_command(command, mr, settings, handler_from_env(), args=args.args,
+        result = run_command(command, mr, settings, build_handler(record=args.record, replay=args.replay),
+                             args=args.args,
                              options={"checklist": checklist})
         text = (json.dumps(result.as_json(), ensure_ascii=False, indent=2) + "\n"
                 if output_format == "json" else result.markdown)

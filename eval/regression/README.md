@@ -40,6 +40,26 @@ it generates scanner-only predictions. If model use is enabled, the same
 source-processing and secret-indicator gates apply as for MR reviews. Preserve
 the report set, run metadata, and dataset revision together.
 
+### Comparing agent prompts and settings
+
+`--engine agent` produces predictions with the `review` tool of
+`pruefstand-agent`, so the evaluated system includes its TOML prompts and
+settings (`--config <file>`). Record a live model run once, then replay it
+offline:
+
+```powershell
+# one live run (model opt-in required); stores only request fingerprints and model output
+python -m pruefstand.regression_run_cli --manifest eval/regression/manifest.json --split validation --output runs\a --engine agent --config candidate.toml --record runs\a\model.jsonl
+# offline, free and deterministic re-run of the same configuration
+python -m pruefstand.regression_run_cli --manifest eval/regression/manifest.json --split validation --output runs\a-replay --engine agent --config candidate.toml --replay runs\a\model.jsonl
+```
+
+Replay answers only exactly matching requests. A changed prompt, setting,
+diff or team context is a miss and stops the run, so a prompt variant always
+needs its own live recording before it can be scored. Store the recording with
+the run metadata; it pins the model output that a score refers to. Tune prompts
+on `train`/`validation` only and score the chosen variant once on `holdout`.
+
 Scoring defaults to `holdout`; use `--split train`, `validation`, or `test`
 only for those explicit purposes. A run must never combine the tuning corpus
 with the locked holdout.
