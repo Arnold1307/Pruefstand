@@ -5,7 +5,7 @@ Read-only-Prototyp v0.4.0 einer KI-Prüfpipeline für Merge Requests. Überblick
 ## Aufbau
 
 - `src/pruefstand/` – `diff_scan.py` (Secret-Heuristiken), `report.py` (Berichtsvalidierung), `integrations.py` (opt-in GitLab-, Skill-Platform-, company-mcp-, OpenWiki- und Modelladapter), CLIs
-- PR-Agent-Architektur (an https://github.com/The-PR-Agent/pr-agent angelehnt): `agent_cli.py`/`agent.py` (Befehle `review`, `describe`, `improve`, `ask`, `update_changelog`, `compliance`, `help`), `tools/` (ein Werkzeug pro Befehl), `settings/configuration.toml` + `settings/prompts.toml` (über `.pruefstand.toml` und `--abschnitt.schluessel=wert` überschreibbar, nur bekannte Schlüssel), `pr_processing.py` (Diff-Parsing, `__new hunk__`-Format, Kompression), `git_providers.py` (nur lesend: GitLab, Diff-Datei, lokales Git mit gehärteten Aufrufen), `ai_handler.py`, `markdown.py`. Kein Veröffentlichen: `config.publish_output=true` wird abgelehnt.
+- PR-Agent-Architektur (an https://github.com/The-PR-Agent/pr-agent angelehnt): `agent_cli.py`/`agent.py` (Befehle `review`, `describe`, `improve`, `ask`, `update_changelog`, `compliance`, `help`), `tools/` (ein Werkzeug pro Befehl), `settings/configuration.toml` + `settings/prompts.toml` (über `.pruefstand.toml` und `--abschnitt.schluessel=wert` überschreibbar, nur bekannte Schlüssel), `pr_processing.py` (Diff-Parsing, `__new hunk__`-Format, Kompression), `git_providers.py` (nur lesend: GitLab, Diff-Datei, lokales Git mit gehärteten Aufrufen), `ai_handler.py` (live, `--record`, `--replay`), `markdown.py`. Kein Veröffentlichen: `config.publish_output=true` wird abgelehnt.
 - `schema/report.schema.json` – Berichtsvertrag, Schema-Version 2 (`rule_id` Pflicht, `evidence` immer String)
 - `eval/cases/` – 10 synthetische Smoke-Fälle; `eval/regression/` – Format, Runner und Scorer für gelabelte Regressionsevals; `examples/` – Beispielbericht
 - `security/` – Security-/Compliance-Evidenzprozess; `schema/agent-handoff.schema.json` – vorbereiteter Agenten-Rückkanal
@@ -28,7 +28,7 @@ Read-only-Prototyp v0.4.0 einer KI-Prüfpipeline für Merge Requests. Überblick
 ## Verifizieren
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests -v   # 103 Tests; beide gepinnten CI-Python-Images lokal grün
+PYTHONPATH=src python -m unittest discover -s tests -v   # 106 Tests; beide gepinnten CI-Python-Images lokal grün
 PYTHONPATH=src python -m pruefstand.eval_cli             # Smoke-Eval, Precision/Recall
 ```
 
