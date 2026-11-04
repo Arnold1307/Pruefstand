@@ -21,7 +21,7 @@ PURPOSES = {
     "review": "Strukturiertes Review: Aufwand, Tests, Sicherheit, belegte Befunde (schema-v2-Bericht)",
     "describe": "Titelvorschlag, Typ/Labels, Zusammenfassung und Datei-Walkthrough",
     "improve": "Code-Vorschläge zu hinzugefügten Zeilen, mit Self-Reflection-Bewertung",
-    "ask": "Frage zum MR beantworten: ask \"<Frage>\"",
+    "ask": "Frage zum MR beantworten, z. B. ask \"Welche Fälle fehlen?\"",
     "update_changelog": "Changelog-Entwurf (CHANGELOG.md wird nicht geändert)",
     "help": "Diese Übersicht",
 }
