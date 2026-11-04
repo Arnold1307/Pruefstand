@@ -474,3 +474,46 @@ class RecordReplayTests(unittest.TestCase):
             self.assertEqual(live_report["findings"][0]["rule_id"], "negative-amount")
             with self.assertRaisesRegex(ValueError, "require --engine agent"):
                 run(root / "manifest.json", root / "x", "holdout", replay=recording)
+
+
+class OpenRouterHandlerTests(unittest.TestCase):
+    def call(self, base, response, **kwargs):
+        from pruefstand.ai_handler import OpenAICompatibleHandler
+        handler = OpenAICompatibleHandler(base, "test-key", "vendor/model", **kwargs)
+        with patch("pruefstand.ai_handler._json_request", return_value=(response, {})) as request:
+            result = handler.chat("sys", "user")
+        return result, request.call_args
+
+    def test_openrouter_routes_privately_and_requires_json_mode(self):
+        ok = {"choices": [{"message": {"content": '{"answer": "x"}'}, "finish_reason": "stop"}]}
+        result, call = self.call("https://openrouter.ai/api/v1", ok, zdr=True)
+        body, headers = call.kwargs["body"], call.kwargs["headers"]
+        self.assertEqual(result, {"answer": "x"})
+        self.assertEqual(call.args[0], "https://openrouter.ai/api/v1/chat/completions")
+        self.assertEqual(body["provider"], {"require_parameters": True, "data_collection": "deny", "zdr": True})
+        self.assertNotIn("temperature", body)
+        self.assertEqual(body["response_format"], {"type": "json_object"})
+        self.assertEqual(headers["X-Title"], "Pruefstand")
+        _, call = self.call("https://api.openai.com/v1", ok)
+        self.assertNotIn("provider", call.kwargs["body"])
+        self.assertEqual(call.kwargs["body"]["temperature"], 0)
+
+    def test_fenced_json_errors_in_200_and_truncation(self):
+        fenced = {"choices": [{"message": {"content": '```json\n{"answer": "x"}\n```'}}]}
+        self.assertEqual(self.call("https://openrouter.ai/api/v1", fenced)[0], {"answer": "x"})
+        for response, message in (
+                ({"error": {"message": "secret-ish detail", "code": 402}}, "reported an error"),
+                ({"choices": [{"error": {"code": 502}, "message": {"content": "{}"}}]}, "reported an error"),
+                ({"choices": [{"message": {"content": '{"a": 1'}, "finish_reason": "length"}]}, "truncated"),
+                ({"choices": [{"message": {"content": "kein json"}}]}, "invalid structured")):
+            with self.subTest(response=response), self.assertRaisesRegex(IntegrationError, message) as ctx:
+                self.call("https://openrouter.ai/api/v1", response)
+            self.assertNotIn("secret-ish", str(ctx.exception))
+
+    def test_zdr_flag_from_environment(self):
+        env = {"PRUEFSTAND_LLM_ENABLED": "true", "PRUEFSTAND_LLM_ALLOW_SOURCE": "true",
+               "PRUEFSTAND_LLM_BASE_URL": "https://openrouter.ai/api/v1", "PRUEFSTAND_LLM_API_KEY": "k",
+               "PRUEFSTAND_LLM_MODEL": "vendor/model", "PRUEFSTAND_LLM_OPENROUTER_ZDR": "true"}
+        with patch.dict(os.environ, env, clear=True):
+            handler = handler_from_env()
+        self.assertTrue(handler.openrouter and handler.zdr)
