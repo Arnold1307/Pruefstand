@@ -42,6 +42,8 @@ Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festge
   - Ergänzt: CI prüft das erzeugte CycloneDX-Dokument auf Format und Anwendungskomponente; unaufgelöste direkte Abhängigkeiten werden kenntlich gemacht. Das ersetzt weder eine Lockfile-Auflösung noch eine CVE-Prüfung.
   - Ergänzt: Eine offline Lizenzrichtlinie blockiert jetzt Copyleft- und nicht erkannte Lizenzen. Fehlende Lizenzen werden gemeldet. Das ist kein CVE-Scan und kein Lockfile-Scan.
   - Ergänzt: Ein lokales Threat-Model-Strukturgate ist vorhanden, nicht zugewiesene Owner werden gemeldet, und das ist kein CVE-Scan und kein Live-GitLab-Befund.
+  - Ergänzt: Ein Merge-Request-Diff kann das Gate auf sensible Pfade anwenden, und ein fehlender Diff lässt die Pipeline nicht fehlschlagen.
+  - Ergänzt: Direkte Abhängigkeitsnamen aus pom.xml und package.json können inventarisiert werden; Lockfile-Auflösung und CVE-Lookup fehlen weiterhin.
 - [ ] Nachweise für CRA, ISO 27001 und DORA an einer Stelle sammeln.
   - Vorbereitet: `security/evidence-register.json` mit offenem Status, Quellenreferenzen und Ablagefeldern.
   - Offen: Geltungsbereich und Anwendbarkeit mit zuständigen Stellen klären, echte Nachweise sammeln und verantwortliche Prüfer benennen. Der Registerstart ist keine Konformitätsaussage.
