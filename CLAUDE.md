@@ -32,7 +32,7 @@ Read-only-Version 1.0.0 einer KI-Prüfpipeline für Merge Requests nach dem Befe
 ## Verifizieren
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests -v   # 196 Tests (v1.0.0); beide gepinnten CI-Python-Images lokal grün
+PYTHONPATH=src python -m unittest discover -s tests -v   # 210 Tests (Unreleased); beide gepinnten CI-Python-Images lokal grün
 PYTHONPATH=src python -m pruefstand.eval_cli             # Smoke-Eval, Precision/Recall
 ```
 

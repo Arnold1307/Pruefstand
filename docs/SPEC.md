@@ -1,5 +1,61 @@
 # factory-spec/v1 – Vertrag für Prüfstand
 
+Prüfstand akzeptiert zwei Kodierungen desselben Vertrags:
+
+1. **Markdown-Export aus SpecLab** (Normalfall, gleiches Format wie `FactorySpecMarkdownRenderer`
+   und `StructuralFactorySpecValidator` in SpecLab). Erkennung: die Datei beginnt mit `---`.
+2. **JSON** (unten), für handgeschriebene Specs.
+
+## Markdown-Format
+
+```markdown
+---
+format: factory-spec/v1
+ref: 'PAY-1234'
+title: 'Idempotente Zahlung'
+version: 3
+state: approved
+checksum: sha256:<hex>        # optional; wenn vorhanden, wird er geprüft
+---
+
+## Ziel
+
+Doppelte Zahlungen mit gleichem Idempotenz-Schlüssel verhindern.
+
+## Nicht-Ziele
+
+- Keine Änderung an der Rückerstattung
+
+## Akzeptanzkriterien
+
+### AK-1
+
+- **Gegeben** ein Schlüssel wurde bereits verarbeitet
+- **Wenn** derselbe Schlüssel erneut gesendet wird
+- **Dann** antwortet der Dienst mit HTTP 409
+
+## Hintergrund
+...
+```
+
+| Element | Pflicht | Regel |
+| --- | --- | --- |
+| Frontmatter `format` | ja | exakt `factory-spec/v1` |
+| `ref`, `title`, `state` | ja | nicht leer; `state` ist `approved` oder `draft` |
+| `version` | ja | positive Ganzzahl |
+| `checksum` | nein | `sha256:` + Hex über alles nach der schließenden `---`-Zeile; Abweichung → Fehler |
+| `## Ziel` | ja | nicht leer, höchstens 2 000 Zeichen |
+| `## Nicht-Ziele` | nein | Listenpunkte, höchstens 50 |
+| `## Akzeptanzkriterien` | ja | `### AK-1` … `### AK-n` lückenlos ab AK-1, höchstens 100 |
+| `### AK-n` | ja | enthält je genau einmal `**Gegeben**`, `**Wenn**`, `**Dann**` |
+| `## Hintergrund` | nein | wird ignoriert |
+
+Das Markdown kennt kein `critical`-Feld: alle Kriterien gelten als nicht kritisch.
+`ref` ist die Ticket-ID. Die Prüfung ist eine Teilmenge der SpecLab-Strukturprüfung;
+Prüfstand verlangt weder `## Hintergrund` noch die Reihenfolge der Abschnitte.
+
+## JSON-Format
+
 Prüfstand liest Spezifikationen im Format `factory-spec/v1` (aus SpecLab/Pontix)
 als **Review-Maßstab**. Die Spec beschreibt, was der Code leisten soll; ohne sie
 kann ein Review nur syntaktische und heuristische Prüfungen durchführen.
@@ -52,8 +108,8 @@ brauchen weiterhin eine Zeile im Diff als Beleg.
 ## Prüfen vor dem Review
 
 ```powershell
-pruefstand-spec check spec.json     # Ausgabe: Zusammenfassung oder Fehler, Exit 2 bei Fehler
-pruefstand-agent --diff change.diff --project core/pay --commit abc1234 --spec spec.json review
+pruefstand-spec check spec.md      # Markdown-Export aus SpecLab oder JSON; Exit 2 bei Fehler
+pruefstand-agent --diff change.diff --project core/pay --commit abc1234 --spec spec.md review
 ```
 
 Das Schema ist bewusst klein. Ein eigener Schemavertrag für die Übergabe von
