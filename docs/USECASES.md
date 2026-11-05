@@ -44,11 +44,11 @@ Exit-Code 1, wenn Befunde existieren.
 ## UC-2: Merge Request gegen die Ticket-Spec prüfen
 
 **Wer:** Tech Lead oder QS, der prüft, ob der Code die Akzeptanzkriterien umsetzt.
-**Voraussetzung:** Eine `factory-spec/v1`-Datei aus SpecLab (Format: [`SPEC.md`](SPEC.md)).
+**Voraussetzung:** Ein Markdown-Export `factory-spec/v1` aus SpecLab (Format: [`SPEC.md`](SPEC.md)).
 
 ```powershell
-python -m pruefstand.spec_cli check spec.json
-python -m pruefstand.agent_cli --diff change.diff --project core/pay --commit abc1234 --spec spec.json review
+python -m pruefstand.spec_cli check spec.md
+python -m pruefstand.agent_cli --diff change.diff --project core/pay --commit abc1234 --spec spec.md review
 ```
 
 **Ergebnis:** Der Bericht nennt die Spec und die Anzahl der Kriterien. Ohne
@@ -73,7 +73,7 @@ $env:PRUEFSTAND_LLM_API_KEY = "<schluessel>"
 ```
 
 ```powershell
-python -m pruefstand.agent_cli --mr_url https://gitlab.example/group/pay/-/merge_requests/42 --spec spec.json review
+python -m pruefstand.agent_cli --mr_url https://gitlab.example/group/pay/-/merge_requests/42 --spec spec.md review
 ```
 
 **Gates, die vor jeder Modellanfrage greifen:**

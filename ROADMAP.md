@@ -25,7 +25,7 @@ Der Stand eignet sich als **Technikprototyp und Bericht-Demo**, aber noch nicht 
 | **Verständlichkeit** | Gut für Demo | Zentrale Begriffe deutsch, Unsicherheit („keine kalibrierte Wahrscheinlichkeit“) transparent; Diff-Kontext und Quellennachweis je Befund noch offen. |
 | **Backend** | Prototyp / CLIs | Agenten-CLI nach PR-Agent-Modell, lokale Python-CLIs und optionale Integrationsadapter; kein Webdienst, keine Datenbank, keine Benutzerverwaltung. |
 | **Workflow** | Manuell / CI-Artefakt | CI scannt Diff und legt JSON- sowie Review-/Describe-Markdown ab; manuelle Ablage im Browser; Handoff und Regelvorschläge vorbereitet, aber noch nicht live verbunden. |
-| **Tests** | 196 Tests (Python 3.12 / 3.15) | Unit-, Komponenten- und Transport-Vertragstests sind solide; Browserinteraktion, Live-GitLab-Pipeline, Live-Modellpfad und echte Regressionseval fehlen (Modellpfad nur mit simulierten und aufgezeichneten Antworten getestet). |
+| **Tests** | 210 Tests (Python 3.12 / 3.15) | Unit-, Komponenten- und Transport-Vertragstests sind solide; Browserinteraktion, Live-GitLab-Pipeline, Live-Modellpfad und echte Regressionseval fehlen (Modellpfad nur mit simulierten und aufgezeichneten Antworten getestet). |
 | **Eval-Daten** | Synthetisch (10 Fälle) | Bisher nur Heuristik-Smoke-Tests; keine unabhängig gelabelten Realdaten für Fehler, Tests oder Architektur. |
 
 ## Zielworkflow

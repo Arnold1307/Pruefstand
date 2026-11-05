@@ -3,6 +3,18 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen
 folgen dem Prototyp-Stand in `pyproject.toml`.
 
+## [Unreleased]
+
+### Added
+- `factory-spec/v1` als Markdown: `pruefstand.spec` liest den Export aus SpecLab
+  (YAML-Frontmatter, `## Ziel`, `## Nicht-Ziele`, `## Akzeptanzkriterien` mit
+  `### AK-n` und Gegeben/Wenn/Dann). Die Erkennung erfolgt am Inhalt; JSON bleibt
+  gültig. Ein `checksum`-Frontmatter-Feld wird geprüft, wenn es vorhanden ist.
+- Nicht-Ziele gehen in den Modellkontext und in die Zusammenfassung von `pruefstand-spec check`.
+
+### Fixed
+- Die Markdown-Spec aus SpecLab wurde bisher abgelehnt, weil nur JSON gelesen wurde.
+
 ## [1.0.0] – 2026-11-05
 
 Erste stabile Version des read-only Prototyps. Die Berichtsschnittstelle
