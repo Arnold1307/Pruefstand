@@ -86,7 +86,10 @@ def _json_request(url: str, *, method: str = "GET", headers: dict[str, str] | No
                 raise IntegrationError("remote response is not valid JSON") from exc
     except urllib.error.HTTPError as exc:
         # Do not include URLs, headers, or remote bodies: these can contain secrets.
-        raise IntegrationError(f"remote service returned HTTP {exc.code}") from None
+        # Close the error's response so its file handle is not left to the garbage collector.
+        status_code = exc.code
+        exc.close()
+        raise IntegrationError(f"remote service returned HTTP {status_code}") from None
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise IntegrationError(f"remote service unavailable ({type(exc).__name__})") from None
 

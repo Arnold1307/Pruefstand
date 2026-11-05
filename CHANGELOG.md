@@ -3,6 +3,39 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Versionen
 folgen dem Prototyp-Stand in `pyproject.toml`.
 
+## [1.0.0] – 2026-11-05
+
+Erste stabile Version des read-only Prototyps. Die Berichtsschnittstelle
+(`schema_version: 2`) ist unverändert; bestehende Berichte bleiben gültig.
+Die Version bedeutet **stabil für den lokalen und CI-Einsatz**, nicht
+Produktionsreife als Merge-Gate. Die Gates G2–G4 aus `ROADMAP.md` bleiben offen.
+
+### Added
+- `factory-spec/v1` als Review-Maßstab (`pruefstand.spec`): strikte Prüfung von
+  Version, Ticket, Intent, Akzeptanzkriterien (eindeutige IDs, `critical`) und
+  Kontextregeln; Größenlimit 200 000 Bytes, 100 Kriterien.
+- `pruefstand-agent review --spec <datei>`: Kriterien gehen als Daten in den
+  Modellkontext (Secret-Prüfung gilt auch hier). Ohne Spec oder ohne Modell
+  weist der Bericht die Akzeptanzkriterien als nicht geprüft aus.
+- `pruefstand-spec check <datei>`: validiert eine Spec vor dem Review.
+- Anwendungsfälle mit Befehlen: `docs/USECASES.md`; Spec-Vertrag: `docs/SPEC.md`.
+- Tests: Spec-Validierung, Modellkontext, CLI-Verhalten, Regelvorschläge, Versionskonsistenz.
+
+### Changed
+- Regelvorschläge (`pruefstand-rule-proposals`) schreiben nur die lokale
+  Entwurfsdatei. Es gibt keinen Zustellungspfad: Der Empfänger und sein
+  Schreibvertrag sind noch nicht vereinbart (`CLAUDE.md`, harte Regel).
+- Versionsangaben in `pyproject.toml`, `pruefstand.__version__` und README stimmen überein.
+
+### Fixed
+- Ein HTTP-Fehler im GitLab-/Modellpfad wird jetzt geschlossen, bevor er als
+  `IntegrationError` weitergegeben wird (keine ResourceWarnings mehr in der Suite).
+
+### Known limits
+- Keine Diff-Ansicht mit Befund-Sprung in der Review-Oberfläche (P1 im Fahrplan).
+- Keine Live-Prüfung gegen GitLab, Modellprovider oder ACTOR/Skill-Plattform.
+- Die Evaluation ist ein 10-Fall-Smoke-Test; Präzision und Recall sind nicht belegt.
+
 ## [0.4.0] – 2026-11-04
 
 PR-Agent-Befehlsmodell auf Basis der v0.3-Bausteine; weiterhin read-only.

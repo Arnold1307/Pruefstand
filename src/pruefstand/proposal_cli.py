@@ -11,10 +11,17 @@ from pathlib import Path
 from .report import ReportError, validate_report
 
 
+def _report_from_file(data: object) -> object:
+    """Accept a bare schema-v2 report or the agent's JSON envelope (``--format json``), which wraps it."""
+    if isinstance(data, dict) and "report" in data and "tool" in data:
+        return data["report"]
+    return data
+
+
 def draft_proposals(report_paths: list[Path], *, minimum_projects: int = 3) -> list[dict]:
     occurrences: dict[str, dict[tuple[str, str], dict]] = defaultdict(dict)
     for path in report_paths:
-        report = validate_report(json.loads(path.read_text(encoding="utf-8")))
+        report = validate_report(_report_from_file(json.loads(path.read_text(encoding="utf-8"))))
         for finding in report["findings"]:
             key = finding["rule_id"]
             project_commit = (report["project"], report["commit_sha"])

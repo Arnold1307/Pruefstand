@@ -41,6 +41,10 @@ Zusammenfassung.
   das Modell einen Befund, bleibt er einmal erhalten. Lokale Secret-Funde
   bleiben maßgeblich für „Sicherheitsbedenken“.
 - Stilbefunde sind aus (`pr_reviewer.include_style_findings=false`).
+- Mit `--spec <datei>` (factory-spec/v1, siehe [`SPEC.md`](SPEC.md)) werden die
+  Akzeptanzkriterien als Daten in den Modellkontext übergeben. Der Bericht nennt
+  immer, ob sie übergeben, nicht geprüft oder gar nicht vorhanden waren. Eine
+  Spec ist kein Beleg: „Kriterium erfüllt“ ist eine Modelleinschätzung.
 
 ### `describe`
 

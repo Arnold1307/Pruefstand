@@ -89,6 +89,19 @@ class PRReviewer(BaseTool):
                               "hinzugefügten Zeile oder mit möglichem Secret).")
         return findings
 
+    def _spec_notes(self, model_used: bool) -> None:
+        """Say in the report which acceptance criteria were checked and which were not."""
+        spec = self.options.get("spec")
+        if spec is None:
+            self.notes.append("Spec-Kontext fehlt: Akzeptanzkriterien nicht geprüft; "
+                              "nur deterministische und heuristische Prüfungen.")
+        elif not model_used:
+            self.notes.append(f"Spec {spec.ticket_id} vorhanden, aber nicht geprüft: Modell nicht aktiv "
+                              f"({len(spec.criteria)} Akzeptanzkriterien ungeprüft).")
+        else:
+            self.notes.append(f"Spec {spec.ticket_id}: {len(spec.criteria)} Akzeptanzkriterien im Prüfkontext "
+                              "übergeben (Bewertung durch das Modell, nicht vollständig belegt).")
+
     def run(self) -> ToolResult:
         review = self._heuristic_review()
         findings = list(self.scan["findings"])
@@ -106,6 +119,7 @@ class PRReviewer(BaseTool):
                     seen.add(finding["id"])
                     findings.append(finding)
             model_used = True
+        self._spec_notes(model_used)
         report = validate_report({
             "schema_version": 2, "project": self.mr.project, "commit_sha": self.mr.commit_sha,
             "rule_version": self.settings.get("config", "rule_version"), "findings": findings})

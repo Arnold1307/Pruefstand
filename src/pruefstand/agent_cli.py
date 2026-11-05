@@ -19,6 +19,7 @@ from .config import ConfigError, default_config_path, load_settings, parse_overr
 from .git_providers import GitLabProvider, GitProvider, LocalDiffProvider, LocalGitProvider
 from .integrations import IntegrationError
 from .report import ReportError
+from .spec import SpecError, load_spec
 
 MAX_DESCRIPTION_BYTES = 20_000
 
@@ -38,6 +39,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--record", type=Path, help="append model responses (no prompts) to this JSONL file")
     parser.add_argument("--replay", type=Path, help="answer from a recording instead of a live model")
     parser.add_argument("--checklist", type=Path, help="compliance: TOML checklist (or PRUEFSTAND_COMPLIANCE_FILE)")
+    parser.add_argument("--spec", type=Path, help="factory-spec/v1 JSON: acceptance criteria for review")
     parser.add_argument("--project", help="project identifier (with --diff; optional with --local)")
     parser.add_argument("--commit", help="commit SHA (with --diff)")
     parser.add_argument("--title", default="", help="MR title (with --diff)")
@@ -81,16 +83,17 @@ def main(argv: list[str] | None = None) -> int:
         output_format = args.format or settings.get("config", "output_format")
         mr = _provider(args, parser).get_merge_request()
         checklist = args.checklist or os.getenv("PRUEFSTAND_COMPLIANCE_FILE") or None
+        spec = load_spec(args.spec) if args.spec else None
         result = run_command(command, mr, settings, build_handler(record=args.record, replay=args.replay),
                              args=args.args,
-                             options={"checklist": checklist})
+                             options={"checklist": checklist, "spec": spec})
         text = (json.dumps(result.as_json(), ensure_ascii=False, indent=2) + "\n"
                 if output_format == "json" else result.markdown)
         if args.output:
             args.output.write_text(text, encoding="utf-8")
         else:
             sys.stdout.write(text)
-    except (ConfigError, IntegrationError, ReportError, OSError, UnicodeError, ValueError) as exc:
+    except (ConfigError, IntegrationError, ReportError, SpecError, OSError, UnicodeError, ValueError) as exc:
         print(f"pruefstand-agent: {exc}", file=sys.stderr)
         return 2
     if args.fail_on_findings and command in {"review", "compliance"} and result.data["report"]["findings"]:

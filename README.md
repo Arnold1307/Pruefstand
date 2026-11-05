@@ -1,6 +1,6 @@
 # Prüfstand – KI-Review-Pipeline für Merge Requests
 
-Prüfstand ist ein **read-only Prototyp (v0.4.0)** für KI-gestützte Reviews von
+Prüfstand ist ein **read-only Version 1.0.0** für KI-gestützte Reviews von
 GitLab-Merge-Requests. Er orientiert sich am Befehlsmodell von
 [PR-Agent](https://github.com/The-PR-Agent/pr-agent) (`review`, `describe`,
 `improve`, `ask`, …), ist aber auf einen strengen Sicherheitsrahmen ausgelegt:
@@ -117,7 +117,7 @@ Modell-Schlüssel geben.
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m unittest discover -s tests -v   # 111 Tests, inkl. Frontend-Verträge
+python -m unittest discover -s tests -v   # 196 Tests, inkl. Frontend-Verträge
 python -m pruefstand.eval_cli
 ```
 
@@ -151,6 +151,8 @@ tests/                       unittest-Suite
 
 | Dokument | Inhalt |
 | --- | --- |
+| [`docs/USECASES.md`](docs/USECASES.md) | Anwendungsfälle mit Befehlen (Version 1.0) |
+| [`docs/SPEC.md`](docs/SPEC.md) | factory-spec/v1 als Review-Maßstab |
 | [`docs/AGENT.md`](docs/AGENT.md) | Referenz der Agenten-CLI |
 | [`docs/INTEGRATIONEN.md`](docs/INTEGRATIONEN.md) | GitLab, Modelle, OpenRouter, Team-Kontext, Rückkanal |
 | [`docs/BERICHTSVERTRAG.md`](docs/BERICHTSVERTRAG.md) | Report-Schema v2, Validierung, Migration |
