@@ -1,6 +1,6 @@
 # Pruefstand: Threat Model
 
-Stand: 27. Oktober 2026 · Version: 1.1 · Geltungsbereich: Repository-Prototyp v0.3.0
+Stand: 5. November 2026 · Version: 1.2 · Geltungsbereich: Prüfstand 1.0.0 (lokal getaggt, nicht gepusht)
 
 ## System und Schutzbedarf
 
