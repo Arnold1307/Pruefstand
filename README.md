@@ -175,3 +175,9 @@ tests/                       unittest-Suite
 - Eingabegrenzen: 5 Mio. Zeichen, 250 000 Diff-Zeilen, 500 Befunde – darüber
   bricht die Prüfung ohne Teilbericht ab.
 - Projektlizenz und Produktionsstack sind noch nicht entschieden.
+
+## Projektdokumente
+
+- `CHANGELOG.md` – Änderungen je Version
+- `USE-CASE.md` – Anwendungsfälle
+- `WORKFLOW.md` – Ablauf, Gates und offene Punkte
