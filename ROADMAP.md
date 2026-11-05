@@ -17,7 +17,7 @@ Der Stand eignet sich als **Technikprototyp und Bericht-Demo**, aber noch nicht 
 - **Regression-Scorer:** Prüft erwartete Befunde auch gegen den Dateipfad; Heuristik erkennt Credential-Namen mit Präfixen wie `payment_token`.
 - **Regressionsdatensatz-Vertrag:** Schema, Validator und Vorlage sind synchronisiert (`dataset_version`, `label_policy_version`, Lizenz-/Transformationsprovenienz und 2-Reviewer-Regel).
 - **Review-Oberfläche (`web/`):** Markiert Demo-Daten („Fiktive Beispieldaten“), grenzt Datenschutz ein, sortiert nach Schweregrad, filtert nach Kategorie/Schweregrad, durchsucht Text/Datei/IDs und exportiert Feedback lokal; CLI-Validator prüft und normalisiert das Feedback nach `schema/review-feedback.schema.json`.
-- **Test-Status:** Alle 73 Unit- und Vertragstests laufen in beiden exakt gepinnten CI-Python-Images (3.12.15 und 3.15.1) ohne Netzwerk und mit read-only Mount erfolgreich; das synthetische Smoke-Eval besteht mit 10/10 Fällen.
+- **Test-Status:** 210 Unit- und Vertragstests laufen lokal grün (Stand 5. November 2026, inkl. Markdown-Spec-Tests). Die gepinnten CI-Python-Images (3.12.15 und 3.15.1) wurden seit 1.0.0 nicht erneut gestartet; das synthetische Smoke-Eval besteht mit 10/10 Fällen.
 
 | Dimension | Reifegrad | Begründung |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ flowchart LR
 ### P0 – Produktvertrag und Grundlagen absichern
 
 1. **MVP-Entscheidung dokumentieren:** [Erledigt] Nutzer, Eingaben, Review-Kategorien, Ausschlussfälle, Datenschutzgrenze, GitLab-Zielversion und Erfolgsschwellen sind in [`MVP_DECISION.md`](MVP_DECISION.md) verbindlich festgelegt.
-2. **Review-Maßstab definieren:** Schnittstelle zu `factory-spec/v1` (aus SpecLab) bzw. Ticket-Akzeptanzkriterien dokumentiert in [`MVP_DECISION.md`](MVP_DECISION.md); ohne Spec können nur syntaktische Heuristiken bewertet werden.
+2. **Review-Maßstab definieren:** Schnittstelle zu `factory-spec/v1` (aus SpecLab) bzw. Ticket-Akzeptanzkriterien dokumentiert in [`MVP_DECISION.md`](MVP_DECISION.md); ohne Spec können nur syntaktische Heuristiken bewertet werden. Stand 5. November: Der Markdown-Export aus SpecLab wird gelesen (mit Prüfsumme); eine Übergabe aus Pontix ist nicht geprüft.
 3. **Daten- und Providerfreigabe:** [Erledigt] Freigabematrix (On-Premise/Loopback vs. EU-Cloud vs. Fork-Ausschluss) in [`MVP_DECISION.md`](MVP_DECISION.md) und [`THREAT_MODEL.md`](THREAT_MODEL.md) definiert.
 4. **Adapter live härten:** [Erledigt]
    - GitLab-Diff-Konsistenz gegen echte Head-Shifts, Paginierungs- und Größenlimits sowie komplexe Diffs (Rename/Delete/Binary) geprüft.
