@@ -14,6 +14,7 @@ from ..diff_scan import contains_secret_indicators, scan_unified_diff
 from ..git_providers import MergeRequest
 from ..integrations import MAX_CONTEXT_CHARS, IntegrationError, configured_context
 from ..pr_processing import CompressedDiff, FilePatch, compress_diff, parse_unified_diff
+from ..spec import spec_context_item
 
 ContextLoader = Callable[[str], list[dict[str, str]]]
 RULE_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,79}$")
@@ -107,6 +108,9 @@ class BaseTool:
             self.notes.append("Kein prüfbarer Diff im Zeichenbudget: keine Modellanfrage.")
             return False
         self._context = self.context_loader(f"{self.mr.project} review rules")
+        spec = self.options.get("spec")
+        if spec is not None:
+            self._context.append(spec_context_item(spec))
         if sum(len(item.get("text", "")) for item in self._context) > MAX_CONTEXT_CHARS:
             raise IntegrationError("review context exceeds the configured limit")
         if any(contains_secret_indicators(item.get("text", "")) for item in self._context):
