@@ -1,6 +1,6 @@
 # Teststrategie – Prüfstand (KI-Review-Pipeline)
 
-Stand: 4. November 2026 · Gültig für: v0.4.0
+Stand: 5. November 2026 · Gültig für: v1.0.0
 
 ## Ziel
 

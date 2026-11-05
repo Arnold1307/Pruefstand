@@ -1,6 +1,6 @@
 # CLAUDE.md – Prüfstand (KI-Review-Pipeline)
 
-Read-only-Prototyp v0.4.0 einer KI-Prüfpipeline für Merge Requests nach dem Befehlsmodell von [PR-Agent](https://github.com/The-PR-Agent/pr-agent). Einstieg: `README.md`; Referenzen in `docs/` (`AGENT.md`, `INTEGRATIONEN.md`, `BERICHTSVERTRAG.md`); Änderungen in `CHANGELOG.md`. Ziel und Phasen: `KI-Review-Pipeline für das SDLC – Projektplan.md`, `ROADMAP.md`, `MVP_DECISION.md`. Offene Punkte: `TODO.md`.
+Read-only-Version 1.0.0 einer KI-Prüfpipeline für Merge Requests nach dem Befehlsmodell von [PR-Agent](https://github.com/The-PR-Agent/pr-agent). Einstieg: `README.md`; Referenzen in `docs/` (`AGENT.md`, `INTEGRATIONEN.md`, `BERICHTSVERTRAG.md`); Änderungen in `CHANGELOG.md`. Ziel und Phasen: `KI-Review-Pipeline für das SDLC – Projektplan.md`, `ROADMAP.md`, `MVP_DECISION.md`. Offene Punkte: `TODO.md`.
 
 ## Aufbau
 
@@ -8,6 +8,7 @@ Read-only-Prototyp v0.4.0 einer KI-Prüfpipeline für Merge Requests nach dem Be
 - `settings/configuration.toml`, `settings/prompts.toml` – Standardwerte und Prompts; überschreibbar über `.pruefstand.toml`/`--config` und `--abschnitt.schluessel=wert`, nur bekannte Schlüssel (`config.py`)
 - `pr_processing.py` (Diff-Parser, `__new hunk__`-Format, Kompression), `git_providers.py` (nur lesend: GitLab, Diff-Datei, lokales Git mit gehärteten Aufrufen), `ai_handler.py` (OpenAI-kompatibel inkl. OpenRouter, `--record`/`--replay`), `markdown.py`
 - `diff_scan.py` (Secret-Heuristiken), `report.py` (Berichtsvalidierung), `integrations.py` (GitLab-, Skill-Platform-, company-mcp-, OpenWiki-Adapter, v0.3-Prüfweg), weitere CLIs
+- `spec.py`, `spec_cli.py` – factory-spec/v1 als Review-Maßstab (`--spec`, `pruefstand-spec check`); Vertrag in `docs/SPEC.md`
 - `schema/report.schema.json` – Berichtsvertrag, Schema-Version 2 (`rule_id` Pflicht, `evidence` immer String)
 - `eval/cases/` – 10 synthetische Smoke-Fälle; `eval/regression/` – Format, Runner (`--engine agent`) und Scorer; `examples/` – Beispielbericht, Konfiguration, Checkliste, Smoke-Diffs
 - `security/` – Security-/Compliance-Evidenzprozess; `schema/agent-handoff.schema.json` – vorbereiteter Agenten-Rückkanal
@@ -31,7 +32,7 @@ Read-only-Prototyp v0.4.0 einer KI-Prüfpipeline für Merge Requests nach dem Be
 ## Verifizieren
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests -v   # 111 Tests; beide gepinnten CI-Python-Images lokal grün
+PYTHONPATH=src python -m unittest discover -s tests -v   # 196 Tests (v1.0.0); beide gepinnten CI-Python-Images lokal grün
 PYTHONPATH=src python -m pruefstand.eval_cli             # Smoke-Eval, Precision/Recall
 ```
 

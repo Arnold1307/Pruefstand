@@ -1,6 +1,6 @@
 [project]
 name = "pruefstand-prototype"
-version = "0.4.0"
+version = "1.0.0"
 description = "Read-only prototype for diff scanning and structured review integrations"
 requires-python = ">=3.12"
 dependencies = []
@@ -17,6 +17,7 @@ pruefstand-handoff = "pruefstand.handoff_cli:main"
 pruefstand-feedback = "pruefstand.feedback_cli:main"
 pruefstand-rule-proposals = "pruefstand.proposal_cli:main"
 pruefstand-agent = "pruefstand.agent_cli:main"
+pruefstand-spec = "pruefstand.spec_cli:main"
 
 [tool.setuptools.package-data]
 pruefstand = ["settings/*.toml"]
