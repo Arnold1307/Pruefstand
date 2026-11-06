@@ -45,9 +45,11 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Extract base configuration
+      - name: Extract base configuration, spec and architecture rules
         run: |
           git show "origin/${{ github.base_ref }}:.pruefstand.toml" > /tmp/.pruefstand.toml || echo "# default config" > /tmp/.pruefstand.toml
+          git show "origin/${{ github.base_ref }}:architecture.toml" > /tmp/architecture.toml || git show "origin/${{ github.base_ref }}:examples/architecture.toml" > /tmp/architecture.toml || echo "# no arch rules" > /tmp/architecture.toml
+          git show "origin/${{ github.base_ref }}:factory-spec.json" > /tmp/base-spec.json || echo "{}" > /tmp/base-spec.json
 
       - name: Generate PR unified diff
         run: |
