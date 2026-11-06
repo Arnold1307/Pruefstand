@@ -141,19 +141,28 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run Gitleaks secret scan
-        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_SARIF: "true"
+      # gitleaks CLI instead of gitleaks-action: the action needs PR API access and
+      # write-capable tokens. The CLI runs read-only, without a token, and fails the job
+      # on a finding. The release tarball is verified against its sha256 before use.
+      - name: Install pinned gitleaks 8.24.3
+        run: |
+          set -euo pipefail
+          curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+          echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  gitleaks.tar.gz" | sha256sum -c -
+          tar xzf gitleaks.tar.gz gitleaks
 
-      - name: Upload external secret findings SARIF
+      - name: Run gitleaks on pull request commits (redacted, no token)
+        run: |
+          set -euo pipefail
+          ./gitleaks git --redact --report-format sarif --report-path gitleaks.sarif \
+            --log-opts "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+
+      - name: Upload gitleaks SARIF
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         if: always()
         with:
           name: gitleaks-sarif
-          path: results.sarif
+          path: gitleaks.sarif
           retention-days: 14
 
   sast-semgrep:
@@ -186,15 +195,17 @@ jobs:
       - name: Install pinned Bandit
         run: |
           pip install --no-cache-dir bandit==1.8.3
-      - name: Run Bandit security scan
+      # Bandit 1.8.3 has no SARIF formatter (-f sarif fails); JSON is the supported output.
+      # Blocking on high severity; the report is uploaded either way.
+      - name: Run Bandit security scan (fails on high severity)
         run: |
-          bandit -r src/ -f sarif -o /tmp/bandit.sarif || true
-      - name: Upload Bandit SARIF
+          bandit -r src/ --severity-level high -f json -o /tmp/bandit.json
+      - name: Upload Bandit JSON
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         if: always()
         with:
-          name: bandit-sarif
-          path: /tmp/bandit.sarif
+          name: bandit-json
+          path: /tmp/bandit.json
           retention-days: 14
 
   deps:

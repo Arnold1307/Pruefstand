@@ -37,6 +37,17 @@ class SastConfigContractTests(unittest.TestCase):
         # Bandit exact version pinned
         self.assertRegex(content, r"bandit==\d+\.\d+\.\d+")
 
-        # SARIF output configured
-        self.assertIn("bandit.sarif", content)
+        # Bandit 1.8.3 has no SARIF formatter; it must not be asked for one (the run died silently before).
+        self.assertNotIn("bandit -r src/ --severity-level high -f sarif", content)
+        self.assertNotIn("bandit -r src/ -f sarif", content)
+        self.assertIn("bandit.json", content)
         self.assertIn("semgrep.sarif", content)
+
+    def test_secret_scan_is_blocking_read_only_cli_with_verified_checksum(self):
+        content = WORKFLOW_PATH.read_text(encoding="utf-8")
+        # The action needs PR API access and write-capable tokens; the CLI does not.
+        self.assertNotIn("gitleaks/gitleaks-action", content)
+        self.assertNotIn("continue-on-error: true", content)
+        self.assertIn("sha256sum -c -", content)
+        self.assertIn("9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c", content)
+        self.assertIn("gitleaks git --redact", content)
