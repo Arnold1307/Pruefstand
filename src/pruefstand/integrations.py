@@ -165,6 +165,125 @@ def fetch_gitlab_mr(base_url: str, project: str, iid: str, token: str,
             "target_branch": _meta_text(mr, "target_branch", 500)}
 
 
+def _secure_github_endpoint(api_base: str) -> bool:
+    parsed = urllib.parse.urlparse(api_base)
+    hostname = (parsed.hostname or "").rstrip(".").lower()
+    configured_hosts = {
+        "api.github.com",
+        "github.com",
+        *(host.strip().rstrip(".").lower() for host in
+          os.getenv("PRUEFSTAND_GITHUB_ALLOWED_HOSTS", "").split(",") if host.strip()),
+        *(host.strip().rstrip(".").lower() for host in
+          os.getenv("PRUEFSTAND_CONTEXT_ALLOWED_HOSTS", "").split(",") if host.strip()),
+    }
+    ghes = os.getenv("PRUEFSTAND_GITHUB_URL", "")
+    if ghes:
+        ghes_host = urllib.parse.urlparse(ghes).hostname
+        if ghes_host:
+            configured_hosts.add(ghes_host.rstrip(".").lower())
+    secure_scheme = parsed.scheme == "https" or (parsed.scheme == "http" and parsed.hostname in {
+        "localhost", "127.0.0.1", "::1"})
+    allowed = hostname in configured_hosts or parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+    return bool(secure_scheme and hostname and allowed and parsed.username is None
+                and parsed.password is None and not parsed.query and not parsed.fragment)
+
+
+def fetch_github_pr_diff(api_base: str, repo: str, number: int, token: str,
+                         *, transport: Any = None) -> tuple[str, str]:
+    """Read one PR diff from GitHub REST API and return (diff, head SHA)."""
+    snapshot = fetch_github_pr(api_base, repo, number, token, transport=transport)
+    return snapshot["diff"], snapshot["sha"]
+
+
+def fetch_github_pr(api_base: str, repo: str, number: int, token: str,
+                    *, transport: Any = None) -> dict[str, str]:
+    """Read one PR snapshot (diff, head SHA, title, description, branches) from GitHub.
+
+    The token must be a read-only GitHub token (e.g. GITHUB_TOKEN). Pagination
+    is bounded and only the PR metadata and PR files endpoints are called.
+    """
+    if isinstance(number, bool) or not isinstance(number, int) or number <= 0:
+        raise IntegrationError("pull request number must be a positive integer")
+    if not isinstance(repo, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        raise IntegrationError("repository must be in format owner/repo")
+
+    parsed = urllib.parse.urlparse(api_base)
+    if not (parsed.scheme == "https" or (parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"})):
+        raise IntegrationError("GitHub URL must use HTTPS (HTTP is allowed only for loopback development)")
+    if not _secure_github_endpoint(api_base):
+        raise IntegrationError("GitHub API endpoint is not allowlisted")
+
+    base = api_base.rstrip("/")
+    endpoint = f"{base}/repos/{repo}/pulls/{number}"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+    def _request(url: str, request_headers: dict[str, str]) -> tuple[Any, dict[str, str]]:
+        if transport is not None:
+            try:
+                return transport(url, headers=request_headers)
+            except TypeError:
+                return transport(url)
+        return _json_request(url, headers=request_headers)
+
+    def head_sha(payload: Any) -> str:
+        if not isinstance(payload, dict):
+            raise IntegrationError("GitHub returned invalid PR metadata")
+        head = payload.get("head")
+        val = (head.get("sha") if isinstance(head, dict) else None) or payload.get("sha")
+        if not isinstance(val, str) or not re.fullmatch(r"[a-fA-F0-9]{7,64}", val):
+            raise IntegrationError("GitHub did not return a valid PR head SHA")
+        return val.lower()
+
+    pr, _ = _request(endpoint, headers)
+    sha = head_sha(pr)
+
+    chunks: list[str] = []
+    for page in range(1, 21):
+        url = f"{endpoint}/files?per_page=100&page={page}"
+        rows, response_headers = _request(url, headers)
+        if not isinstance(rows, list):
+            raise IntegrationError("GitHub returned an invalid PR files response")
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            patch = row.get("patch")
+            if not isinstance(patch, str) or not patch:
+                continue
+            new_path = row.get("filename", "unknown")
+            old_path = row.get("previous_filename") or new_path
+            if not isinstance(old_path, str) or not isinstance(new_path, str):
+                continue
+            chunks.append(f"diff --git a/{old_path} b/{new_path}\n"
+                          f"--- a/{old_path}\n+++ b/{new_path}\n{patch}\n")
+            if sum(map(len, chunks)) > MAX_HTTP_BYTES:
+                raise IntegrationError("PR diff exceeds the configured size limit")
+        link = response_headers.get("link", "")
+        if 'rel="next"' not in link and len(rows) < 100:
+            break
+    else:
+        raise IntegrationError("PR diff pagination exceeded 20 pages")
+
+    latest, _ = _request(endpoint, headers)
+    if head_sha(latest) != sha:
+        raise IntegrationError("PR head changed during diff retrieval; retry against the new snapshot")
+
+    head_dict = pr.get("head") if isinstance(pr.get("head"), dict) else {}
+    base_dict = pr.get("base") if isinstance(pr.get("base"), dict) else {}
+
+    return {
+        "diff": "".join(chunks),
+        "sha": sha,
+        "title": _meta_text(pr, "title", 1_000),
+        "description": _meta_text(pr, "body"),
+        "source_branch": _meta_text(head_dict, "ref", 500),
+        "target_branch": _meta_text(base_dict, "ref", 500),
+    }
+
+
 class CompanyMcpClient:
     """Minimal Streamable HTTP client for company-mcp's skill_search/load_skill."""
 

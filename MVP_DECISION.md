@@ -109,4 +109,22 @@ Vor dem Übergang von G1 (Prototyp) zu G3 (Pilot) müssen auf dem eingefrorenen 
 
 ---
 
+## 8. Entscheidungsregister: GitHub-Pipeline-Integration (D1–D7)
+
+Stand: 6. November 2026 · Status: **Verbindliche Festlegung für GitHub-Integration**
+
+Zur Einbindung des Prüfstands in GitHub Actions wurden folgende Architektur- und Sicherheitsentscheidungen getroffen:
+
+| ID | Gegenstand | Verbindliche Entscheidung | Begründung & Schutzmaßnahmen |
+| :--- | :--- | :--- | :--- |
+| **D1** | **Plattform-Erweiterung** | GitHub wird als zweiter nativer Read-Only-Diff-Provider neben GitLab unterstützt (Pontix verbleibt auf GitLab). | Parallele Unterstützung ermöglicht schrittweise Einführung ohne Regressionsrisiko für bestehende GitLab-Workflows. |
+| **D2** | **Schreibrechte in CI** | **Strikt Read-only.** Keine Schreib-Tokens, keine automatischen PR-Kommentare, keine Labels, keine Check-Run-Schreibzugriffe. | Befunde werden ausschließlich via `$GITHUB_STEP_SUMMARY`, Job-Artefakt (`pruefstand-report.json`, `pruefstand-change.md`) und optionalem SARIF exportiert. Schreibrechte bleiben bis zur Definition eines separaten Receiver-Vertrags und Security-Reviews gesperrt. |
+| **D3** | **Code Scanning & SARIF-Upload** | SARIF-Upload über GitHub Code Scanning ist optional (per Konfiguration/Variable aktivierbar); Standard ist lokales SARIF-Artefakt. | Private Repositories ohne GitHub Advanced Security (GHAS) Lizenz schlagen beim SARIF-Upload fehl; der Prüfstand erzeugt das SARIF immer valide, bricht den Workflow bei fehlendem GHAS aber nicht ab. |
+| **D4** | **Modellanbieter-Freigabe** | Keine unautorisierte Modellnutzung in der GitHub-Pipeline. LLM-Review erfordert explizite Provider-Freigabe gem. Matrix (Abschnitt 5) und separate GitHub Environment mit Reviewer-Gate. | Verhindert Datenabfluss von Quellcode. Für Fork-PRs gilt grundsätzlich: Modellverarbeitung bleibt vollständig deaktiviert. |
+| **D5** | **SAST- & Secret-Werkzeuge** | **Semgrep (gepinnte OSS-Regeln)** + **Bandit** für Python; **Gitleaks** für Secret-Scans; **OSV-Scanner** für Lockfiles. | Werkzeuge laufen als eigenständige CI-Jobs mit gepinnten Digests (`@sha256:`). Es werden ausschließlich Sicherheitsregeln ausgewertet, keine Stil-Linter. |
+| **D6** | **PR-Agent als Vergleichsbaseline** | PR-Agent (The-PR-Agent/pr-agent) wird ausschließlich im Regressions-Eval als externe Baseline verglichen; **keine** Laufzeitabhängigkeit, kein Paket, keine Schreibrechte. | Ermöglicht objektive Messung von Präzision und Recall gegen den Marktstandard ohne Abhängigkeits- oder Lizenzrisiken. |
+| **D7** | **Anforderungs- & Ticket-Quelle** | Primär: `factory-spec/v1` (oder Speclab-Markdown) aus dem Base-Branch des Repositories; sekundär: GitHub-Issues (read-only) als Datenquelle für Akzeptanzkriterien. | Verhindert Self-Weakening durch PR-Zweige; Issue-Texte werden strikt als Daten behandelt und nicht als Anweisungen interpretiert. |
+
+---
+
 Dieses Entscheidungsdokument ist für alle weiteren Implementierungsschritte in Backend, CI und Frontend bindend.

@@ -13,7 +13,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
 
-from .integrations import IntegrationError, fetch_gitlab_mr
+from .integrations import IntegrationError, fetch_gitlab_mr, fetch_github_pr
 from .pr_processing import MAX_DIFF_CHARS
 
 _SHA = re.compile(r"^[0-9a-fA-F]{7,64}$")
@@ -82,6 +82,65 @@ class GitLabProvider(GitProvider):
             raise IntegrationError("a read-only GitLab token must be configured")
         snap = fetch_gitlab_mr(self.base_url, self.project, self.iid, token, job_token=job_token)
         return MergeRequest(project=self.project, commit_sha=snap["sha"], diff=snap["diff"],
+                            title=snap["title"], description=snap["description"],
+                            source_branch=snap["source_branch"], target_branch=snap["target_branch"])
+
+
+def parse_github_pr_url(url: str) -> tuple[str, str, int]:
+    """Split https://github.com/owner/repo/pull/12 into (api_base, repo, number)."""
+    parsed = urllib.parse.urlparse(url)
+    hostname = (parsed.hostname or "").rstrip(".").lower()
+    path = parsed.path.strip("/")
+    match = re.fullmatch(r"(?P<repo>[^/]+/[^/]+)/pull/(?P<number>[1-9][0-9]*)", path)
+    if not match:
+        raise IntegrationError("unsupported pull request URL; expected .../owner/repo/pull/<number>")
+    repo = match["repo"]
+    number = int(match["number"])
+    configured_api = os.getenv("PRUEFSTAND_GITHUB_API_URL", "").rstrip("/")
+    if configured_api:
+        api_base = configured_api
+    elif hostname == "github.com":
+        api_base = "https://api.github.com"
+    else:
+        configured_gh = os.getenv("PRUEFSTAND_GITHUB_URL", "").rstrip("/")
+        if configured_gh:
+            api_base = f"{configured_gh}/api/v3"
+        else:
+            api_base = f"https://{hostname}/api/v3"
+    return api_base, repo, number
+
+
+class GitHubProvider(GitProvider):
+    """Reads one PR via the GitHub REST API with a read-only token from the environment."""
+
+    def __init__(self, api_base: str, repo: str, number: int, *, transport: Any = None) -> None:
+        self.api_base, self.repo, self.number = api_base, repo, int(number)
+        self.transport = transport
+
+    @classmethod
+    def from_url(cls, url: str, *, transport: Any = None) -> "GitHubProvider":
+        api_base, repo, number = parse_github_pr_url(url)
+        return cls(api_base, repo, number, transport=transport)
+
+    @classmethod
+    def from_env(cls, *, transport: Any = None) -> "GitHubProvider":
+        api_base = os.getenv("PRUEFSTAND_GITHUB_API_URL", "https://api.github.com")
+        repo = os.getenv("PRUEFSTAND_GITHUB_REPO", "") or os.getenv("GITHUB_REPOSITORY", "")
+        num_str = os.getenv("PRUEFSTAND_GITHUB_PR", "") or os.getenv("GITHUB_PULL_REQUEST_NUMBER", "")
+        if not repo or not num_str:
+            raise IntegrationError("GitHub repo and PR number must be configured")
+        try:
+            number = int(num_str)
+        except ValueError:
+            raise IntegrationError("PR number must be an integer")
+        return cls(api_base, repo, number, transport=transport)
+
+    def get_merge_request(self) -> MergeRequest:
+        token = os.getenv("GITHUB_TOKEN", "") or os.getenv("PRUEFSTAND_GITHUB_TOKEN", "")
+        if not token:
+            raise IntegrationError("a read-only GitHub token must be configured in GITHUB_TOKEN")
+        snap = fetch_github_pr(self.api_base, self.repo, self.number, token, transport=self.transport)
+        return MergeRequest(project=self.repo, commit_sha=snap["sha"], diff=snap["diff"],
                             title=snap["title"], description=snap["description"],
                             source_branch=snap["source_branch"], target_branch=snap["target_branch"])
 
