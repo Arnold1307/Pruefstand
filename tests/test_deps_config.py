@@ -27,7 +27,10 @@ class DepsConfigContractTests(unittest.TestCase):
 
         # SBOM creation and validation
         self.assertIn("python -m pruefstand.security_cli", content)
-        self.assertIn("python -m pruefstand.license_policy", content)
+        # pruefstand.license_policy has no __main__, so calling it with -m is a silent no-op.
+        # The license check runs through security_cli --license-check.
+        self.assertNotIn("python -m pruefstand.license_policy", content)
+        self.assertIn("python -m pruefstand.security_cli --license-check", content)
 
         # OSV scanner and lockfile detection requirement
         self.assertIn("osv", content.lower())
