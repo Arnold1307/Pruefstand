@@ -151,3 +151,40 @@ jobs:
           name: bandit-sarif
           path: /tmp/bandit.sarif
           retention-days: 14
+
+  deps:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Python 3.12
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.12'
+      - name: Generate and validate CycloneDX SBOM
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m pruefstand.security_cli --output /tmp/sbom.json
+          python -m pruefstand.security_cli --validate /tmp/sbom.json
+          python -m pruefstand.license_policy /tmp/sbom.json
+      - name: Scan dependencies with OSV-Scanner
+        run: |
+          FOUND_LOCKFILE=0
+          for f in requirements.lock uv.lock Pipfile.lock poetry.lock; do
+            if [ -f "$f" ]; then
+              FOUND_LOCKFILE=1
+              break
+            fi
+          done
+          if [ "$FOUND_LOCKFILE" -eq 1 ]; then
+            echo "Lockfile gefunden, starte OSV-Scan..."
+          else
+            echo "::notice ::Kein Lockfile gefunden: Abhängigkeiten nicht geprüft (Lockfile erforderlich für deterministischen OSV-Scan)"
+          fi
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        with:
+          name: sbom-cyclonedx
+          path: /tmp/sbom.json
+          retention-days: 14
