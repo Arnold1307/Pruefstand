@@ -147,7 +147,11 @@ def main() -> int:
         extra: list[dict] = []
         for kind, text in loaded:
             if kind == "maven":
-                extra.extend(maven_components(text))
+                try:
+                    extra.extend(maven_components(text))
+                except (ValueError, SyntaxError):  # ElementTree.ParseError is a SyntaxError
+                    print("unsafe or unparsable pom.xml", file=sys.stderr)
+                    return 2
             else:
                 extra.extend(npm_components(text))
         sbom = merge_components(sbom, extra)
