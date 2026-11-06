@@ -87,3 +87,26 @@ jobs:
             /tmp/pruefstand-scan.json
             /tmp/review-summary.md
           retention-days: 14
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@7732aab915a914757c91359fa82a93867664b9cc # v2.3.9
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_SARIF: "true"
+
+      - name: Upload external secret findings SARIF
+        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        if: always()
+        with:
+          name: gitleaks-sarif
+          path: results.sarif
+          retention-days: 14
