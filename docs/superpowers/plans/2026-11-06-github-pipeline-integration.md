@@ -270,9 +270,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 **Interfaces:**
 - Produces: `check_imports(py_files: list[Path], rules: dict) -> list[dict]` mit Befunden der Kategorie `architecture` und `line` des Imports.
 
-- [ ] **Step 1: Tests** – Verbotener Import aus Schicht A nach B erzeugt Befund mit Zeile; erlaubter Import nicht; Syntaxfehler in Datei → „nicht geprüft“, kein Crash.
-- [ ] **Step 2–4:** Fehlschlag, Umsetzung (`ast`), Grün.
-- [ ] **Step 5: Commit** – `feat(arch): import-rule check with line evidence`
+- [x] **Step 1: Tests** – Verbotener Import aus Schicht A nach B erzeugt Befund mit Zeile; erlaubter Import nicht; Syntaxfehler in Datei → „nicht geprüft“, kein Crash.
+- [x] **Step 2–4:** Fehlschlag, Umsetzung (`ast`), Grün.
+- [x] **Step 5: Commit** – `feat(arch): import-rule check with line evidence`
 
 ### Task 13: Spec und Architekturquelle aus dem Repo
 
