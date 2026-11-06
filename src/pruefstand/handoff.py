@@ -43,6 +43,11 @@ def normalize_delivery_url(url: str) -> str:
     parsed = urlparse(stripped)
     if not parsed.scheme or not parsed.netloc:
         raise ValueError(f"invalid delivery URL: {url}")
+    # Only https, or plain http to a loopback host. file:, ftp: and similar schemes are refused.
+    if parsed.scheme not in ("https", "http"):
+        raise ValueError("deliver URL must use https (or http to localhost)")
+    if parsed.scheme == "http" and (parsed.hostname or "") not in {"localhost", "127.0.0.1", "::1"}:
+        raise ValueError("plain http is allowed only for localhost")
 
     path = parsed.path.rstrip("/")
     if not path.endswith("/api/v1/work/agent-handoff"):
@@ -184,6 +189,7 @@ def _raise_dead_letter(handoff: dict, attempts: int, detail: str, token: str | N
 
 def _post_once(req: Request, timeout: float) -> tuple[int | None, dict, BaseException | None]:
     try:
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- URL is checked by normalize_delivery_url (https, or http to localhost only)
         with urlopen(req, timeout=timeout) as response:
             status = getattr(response, "status", 200)
             raw = response.read()

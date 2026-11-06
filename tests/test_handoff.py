@@ -66,12 +66,12 @@ class HandoffUnitTests(unittest.TestCase):
             "http://localhost:8080/api/v1/work/agent-handoff",
         )
         self.assertEqual(
-            normalize_delivery_url("http://actor:8080/api/v1/work/agent-handoff"),
-            "http://actor:8080/api/v1/work/agent-handoff",
+            normalize_delivery_url("https://actor:8080/api/v1/work/agent-handoff"),
+            "https://actor:8080/api/v1/work/agent-handoff",
         )
         self.assertEqual(
-            normalize_delivery_url("http://actor:8080/api/v1/work/agent-handoff?taskId=xyz"),
-            "http://actor:8080/api/v1/work/agent-handoff?taskId=xyz",
+            normalize_delivery_url("https://actor:8080/api/v1/work/agent-handoff?taskId=xyz"),
+            "https://actor:8080/api/v1/work/agent-handoff?taskId=xyz",
         )
         with self.assertRaises(ValueError):
             normalize_delivery_url("   ")
@@ -110,7 +110,7 @@ class HandoffUnitTests(unittest.TestCase):
         with self.assertRaises(HandoffDeliveryError) as ctx:
             deliver_handoff(
                 handoff,
-                "http://actor:8080",
+                "https://actor:8080",
                 sleep=lambda _s: None,
                 token="test-handoff-token",
             )
@@ -131,7 +131,7 @@ class HandoffUnitTests(unittest.TestCase):
         with self.assertRaises(HandoffDeliveryError) as ctx:
             deliver_handoff(
                 handoff,
-                "http://nonexistent-host:8080",
+                "https://nonexistent-host:8080",
                 sleep=lambda _s: None,
                 token="test-handoff-token",
             )
@@ -188,7 +188,7 @@ class HandoffUnitTests(unittest.TestCase):
                 with patch("sys.argv", [
                     "pruefstand-handoff", str(source),
                     "--output", str(output),
-                    "--actor-url", "http://actor:8080",
+                    "--actor-url", "https://actor:8080",
                 ]):
                     self.assertEqual(handoff_main(), 0)
 
@@ -210,7 +210,7 @@ class HandoffUnitTests(unittest.TestCase):
             source.write_text(json.dumps(self.valid_report), encoding="utf-8")
 
             with patch.dict(os.environ, {
-                "PRUEFSTAND_ACTOR_URL": "http://env-actor:8080",
+                "PRUEFSTAND_ACTOR_URL": "https://env-actor:8080",
                 "PRUEFSTAND_ACTOR_TOKEN": "test-handoff-token",
             }):
                 with patch("sys.argv", ["pruefstand-handoff", str(source), "--output", str(output)]):
@@ -263,7 +263,7 @@ def _ok_response(body: dict):
     return response
 
 
-def _http_error(code: int, body: bytes = b"", url: str = "http://10.1.2.3/secret") -> HTTPError:
+def _http_error(code: int, body: bytes = b"", url: str = "https://10.1.2.3/secret") -> HTTPError:
     return HTTPError(url, code, "nope", {}, io.BytesIO(body))
 
 
@@ -330,7 +330,7 @@ class HandoffResilienceTests(unittest.TestCase):
         with self.assertRaises(HandoffDeliveryError):
             deliver_handoff(
                 handoff,
-                "http://actor.example/hook?token=query-secret",
+                "https://actor.example/hook?token=query-secret",
                 expected_head_sha="ffffffffffffffff",
                 sleep=lambda _s: None,
                 token="fake-token-xyz",
@@ -347,7 +347,7 @@ class HandoffResilienceTests(unittest.TestCase):
             with self.assertRaises(HandoffDeliveryError) as ctx:
                 deliver_handoff(
                     handoff,
-                    "http://actor.example/hook",
+                    "https://actor.example/hook",
                     expected_head_sha="ffffffffffffffff",
                     sleep=lambda delay: sleeps.append(delay),
                     max_attempts=3,
@@ -387,7 +387,7 @@ class HandoffResilienceTests(unittest.TestCase):
         handoff = create_handoff(self.valid_report, task_id="task-42")
         result = deliver_handoff(
             handoff,
-            "http://actor.example/hook",
+            "https://actor.example/hook",
             sleep=lambda delay: sleeps.append(delay),
             token="fake-token-xyz",
         )
@@ -413,7 +413,7 @@ class HandoffResilienceTests(unittest.TestCase):
         handoff = create_handoff(self.valid_report)
         deliver_handoff(
             handoff,
-            "http://actor.example/hook",
+            "https://actor.example/hook",
             sleep=lambda delay: sleeps.append(delay),
             token="test-handoff-token",
         )
@@ -425,14 +425,14 @@ class HandoffResilienceTests(unittest.TestCase):
         token = "fake-token-xyz"
         mock_urlopen.side_effect = URLError(
             "Bearer live-bearer-token failed for "
-            "http://10.1.2.3/hook?token=query-secret&api_key=key-secret "
+            "https://10.1.2.3/hook?token=query-secret&api_key=key-secret "
             "X-Actor-Handoff-Token: fake-token-xyz password=secret-pass"
         )
         handoff = create_handoff(self.valid_report)
         with self.assertRaises(HandoffDeliveryError) as ctx:
             deliver_handoff(
                 handoff,
-                "http://10.1.2.3/hook?token=query-secret",
+                "https://10.1.2.3/hook?token=query-secret",
                 sleep=lambda _s: None,
                 token=token,
                 max_attempts=1,
@@ -448,7 +448,7 @@ class HandoffResilienceTests(unittest.TestCase):
     @patch("pruefstand.handoff.urlopen")
     def test_three_503s_dead_letter_scrubs_token_and_url(self, mock_urlopen):
         token = "fake-token-xyz"
-        url = "http://10.1.2.3:8080/api/v1/work/agent-handoff?token=query-secret&api_key=key-secret"
+        url = "https://10.1.2.3:8080/api/v1/work/agent-handoff?token=query-secret&api_key=key-secret"
         mock_urlopen.side_effect = [
             _http_error(503, b"response-body-marker Bearer live-bearer-token", url),
             _http_error(503, b"response-body-marker", url),
@@ -475,7 +475,7 @@ class HandoffResilienceTests(unittest.TestCase):
     @patch("pruefstand.handoff.urlopen")
     def test_cli_dead_letter_file_after_three_503s(self, mock_urlopen):
         token = "fake-token-xyz"
-        url = "http://10.1.2.3:8080/api/v1/work/agent-handoff?token=query-secret"
+        url = "https://10.1.2.3:8080/api/v1/work/agent-handoff?token=query-secret"
         mock_urlopen.side_effect = [_http_error(503, b"response-body-marker", url) for _ in range(3)]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -520,7 +520,7 @@ class HandoffResilienceTests(unittest.TestCase):
                 with self.assertRaises(HandoffDeliveryError) as ctx:
                     deliver_handoff(
                         handoff,
-                        "http://actor.example/missing",
+                        "https://actor.example/missing",
                         sleep=lambda delay: sleeps.append(delay),
                         token="fake-token-xyz",
                         max_attempts=3,
@@ -548,7 +548,7 @@ class HandoffResilienceTests(unittest.TestCase):
                         with patch("sys.argv", [
                             "pruefstand-handoff", str(source),
                             "--output", str(output),
-                            "--deliver-url", "http://actor.example/missing",
+                            "--deliver-url", "https://actor.example/missing",
                         ]):
                             with patch("sys.stderr", stderr):
                                 self.assertNotEqual(handoff_main(), 0)
@@ -567,7 +567,7 @@ class HandoffResilienceTests(unittest.TestCase):
         handoff = create_handoff(self.valid_report)
         with patch.dict(os.environ, {"PRUEFSTAND_ACTOR_TOKEN": "env-only-token-77"}):
             with self.assertRaises(HandoffDeliveryError) as ctx:
-                deliver_handoff(handoff, "http://actor.example/hook", sleep=lambda _s: None, max_attempts=1)
+                deliver_handoff(handoff, "https://actor.example/hook", sleep=lambda _s: None, max_attempts=1)
         self.assertEqual(_header(mock_urlopen.call_args.args[0], "X-Actor-Handoff-Token"), "env-only-token-77")
         self.assertNotIn("env-only-token-77", str(ctx.exception))
         self.assertEqual(mock_urlopen.call_count, 1)
@@ -600,7 +600,7 @@ class HandoffResilienceTests(unittest.TestCase):
             with self.assertRaises(HandoffDeliveryError) as ctx:
                 deliver_handoff(
                     handoff,
-                    "http://actor.example/hook",
+                    "https://actor.example/hook",
                     sleep=lambda delay: sleeps.append(delay),
                 )
         mock_urlopen.assert_not_called()
@@ -619,7 +619,7 @@ class HandoffResilienceTests(unittest.TestCase):
             with self.assertRaises(HandoffDeliveryError) as ctx:
                 deliver_handoff(
                     handoff,
-                    "http://actor.example/hook",
+                    "https://actor.example/hook",
                     token=" \t ",
                     sleep=lambda delay: sleeps.append(delay),
                     max_attempts=3,
@@ -662,7 +662,7 @@ class HandoffResilienceTests(unittest.TestCase):
             with patch("sys.argv", [
                 "pruefstand-handoff", str(source),
                 "--output", str(output),
-                "--deliver-url", "http://actor.example/hook?token=query-secret",
+                "--deliver-url", "https://actor.example/hook?token=query-secret",
                 "--expected-head-sha", "ffffffffffffffff",
             ]):
                 with patch("sys.stderr", stderr):

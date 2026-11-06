@@ -9,14 +9,17 @@ from __future__ import annotations
 import copy
 import json
 import re
-import xml.etree.ElementTree as ElementTree
+import xml.etree.ElementTree as ElementTree  # nosemgrep: python.lang.security.use-defused-xml.use-defused-xml -- DTD and entity declarations are refused below, before parsing; defusedxml is not an allowed dependency
 
 
 _PLAIN_VERSION = re.compile(r"^\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?$")
 _NPM_OMITTED_PREFIXES = ("file:", "link:", "workspace:", "git", "http")
+_UNSAFE_XML = re.compile(r"<!\s*(?:DOCTYPE|ENTITY)", re.IGNORECASE)
 
 
 def maven_components(pom_text: str) -> list[dict]:
+    if _UNSAFE_XML.search(pom_text):
+        raise ValueError("pom.xml declares a DTD or entities; refusing to parse it")
     root = ElementTree.fromstring(pom_text)
     parents = {child: node for node in root.iter() for child in list(node)}
     components: list[dict] = []
