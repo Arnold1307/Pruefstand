@@ -44,6 +44,12 @@ function renderFinding(finding) {
   const top = el("div", "finding-top");
   top.append(el("span", `severity ${finding.severity}`, SEVERITY_LABELS[finding.severity]));
   top.append(el("span", "category", CATEGORY_LABELS[finding.category]));
+  let provenance = "Regel";
+  if (finding.rule_id.startsWith("PS-SECRET") || finding.rule_id.toLowerCase().includes("secret")) provenance = "Secret-Scan";
+  else if (finding.rule_id.startsWith("layer-") || finding.rule_id.startsWith("import-") || finding.category === "architecture") provenance = "Architektur";
+  else if (finding.rule_id.startsWith("spec-")) provenance = "Akzeptanzkriterium";
+  else if (finding.id.startsWith("SARIF-")) provenance = "Externer Scanner";
+  top.append(el("span", "provenance", provenance));
   const confidence = el("span", "confidence", `Einschätzung ${Math.round(finding.confidence * 100)}%`);
   confidence.title = "Die Prozentangabe ist nicht als Trefferwahrscheinlichkeit kalibriert.";
   top.append(confidence, el("span", "status open", "Offen"));
@@ -95,10 +101,67 @@ function drawFindings() {
   $("empty-findings").hidden = items.length !== 0;
 }
 
-// Accept `pruefstand-agent --format json review` output: its "report" field is a schema-v2 report.
+function convertSarifToReport(sarif) {
+  const run = sarif.runs?.[0] || {};
+  const toolName = run.tool?.driver?.name || "SARIF-Import";
+  const ruleVersion = run.tool?.driver?.semanticVersion || "sarif-2.1.0";
+  const findings = [];
+  const results = run.results || [];
+  for (const [idx, res] of results.entries()) {
+    const loc = res.locations?.[0]?.physicalLocation || {};
+    const file = loc.artifactLocation?.uri || "unbekannt";
+    const line = Number.isInteger(loc.region?.startLine) && loc.region.startLine > 0 ? loc.region.startLine : null;
+    const ruleId = (res.ruleId || `rule-${idx + 1}`).trim();
+    const level = res.level || "warning";
+    let severity = "medium";
+    if (level === "error") severity = "high";
+    else if (level === "note") severity = "low";
+
+    const cat = res.properties?.category;
+    const category = ["functional", "bug", "security", "tests", "architecture", "other"].includes(cat) ? cat : "security";
+    if (res.properties?.severity && ["critical", "high", "medium", "low", "info"].includes(res.properties.severity)) {
+      severity = res.properties.severity;
+    }
+
+    const rawText = res.message?.text || `Befund ${idx + 1}`;
+    const title = rawText.split("\n")[0].trim().slice(0, 150) || `Befund ${idx + 1}`;
+    const explanation = rawText.trim().slice(0, 4000);
+    const evidence = (loc.region?.snippet?.text || "").trim().slice(0, 4000);
+
+    findings.push({
+      id: `SARIF-${idx + 1}`,
+      rule_id: ruleId.slice(0, 100),
+      file: file.slice(0, 500),
+      line: line,
+      category: category,
+      severity: severity,
+      confidence: 0.9,
+      title: title,
+      explanation: explanation,
+      evidence: evidence,
+      status: "open",
+    });
+  }
+
+  return {
+    schema_version: 2,
+    project: (run.automationDetails?.id || toolName).replace(/[^a-zA-Z0-9_\-\.\/]/g, "").slice(0, 200) || "sarif-import",
+    commit_sha: "0000000000000000000000000000000000000000",
+    rule_version: ruleVersion.slice(0, 100),
+    findings: findings,
+  };
+}
+
+// Accept `pruefstand-agent --format json review` or SARIF 2.1.0 output: its "report" field is a schema-v2 report.
 function unwrapAgentResult(raw) {
-  if (raw && typeof raw === "object" && !Array.isArray(raw) && raw.tool === "review"
-      && raw.report && typeof raw.report === "object" && !Array.isArray(raw.report)) return raw.report;
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    if (raw.tool === "review" && raw.report && typeof raw.report === "object" && !Array.isArray(raw.report)) {
+      return raw.report;
+    }
+    if (raw.version === "2.1.0" && Array.isArray(raw.runs)) {
+      return convertSarifToReport(raw);
+    }
+  }
   return raw;
 }
 
@@ -199,4 +262,34 @@ $("export-feedback").addEventListener("click", () => {
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   $("feedback-message").textContent = `${reviews.length} Rückmeldung(en) als Datei gespeichert.`;
+});
+
+window.addEventListener("dragover", (event) => {
+  event.preventDefault();
+});
+
+window.addEventListener("drop", async (event) => {
+  event.preventDefault();
+  const file = event.dataTransfer?.files?.[0];
+  if (!file) return;
+  $("file-name").textContent = file.name;
+  if (file.size > 2_000_000) {
+    currentReport = null;
+    $("report").hidden = true;
+    $("sample-notice").hidden = true;
+    $("message").hidden = false;
+    $("message").className = "message error";
+    $("message").textContent = "Datei ist größer als 2 MB.";
+    return;
+  }
+  try {
+    showReport(JSON.parse(await file.text()));
+  } catch {
+    currentReport = null;
+    $("report").hidden = true;
+    $("sample-notice").hidden = true;
+    $("message").hidden = false;
+    $("message").className = "message error";
+    $("message").textContent = "Datei konnte nicht als JSON gelesen werden.";
+  }
 });
