@@ -310,9 +310,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 **Interfaces:**
 - Produces: `render_dependency_diagram(before, after) -> str` (Mermaid `flowchart LR`).
 
-- [ ] **Step 1: Test** – Knotennamen aus Modulpfaden sind syntaxsicher (keine `-`, `[`, `"` ungeschützt); leere Änderung erzeugt kein Diagramm, sondern einen Hinweis.
-- [ ] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
-- [ ] **Step 5: Commit** – `feat(doc): mermaid dependency diff`
+- [x] **Step 1: Test** – Knotennamen aus Modulpfaden sind syntaxsicher (keine `-`, `[`, `"` ungeschützt); leere Änderung erzeugt kein Diagramm, sondern einen Hinweis.
+- [x] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
+- [x] **Step 5: Commit** – `feat(doc): mermaid dependency diff`
 
 ### Task 16: Ausgabe in Summary und Artefakt
 

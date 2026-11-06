@@ -16,7 +16,6 @@ from pruefstand.spec_coverage import CoverageRow
 
 def escape_markdown(text: str) -> str:
     """Escape markdown special characters in arbitrary text (Review-Fokus 4)."""
-    # Escape backslash first, then markdown symbols
     chars = [
         ("\\", "\\\\"),
         ("_", r"\_"),
@@ -30,6 +29,56 @@ def escape_markdown(text: str) -> str:
     for char, replacement in chars:
         result = result.replace(char, replacement)
     return result
+
+
+def _mermaid_id(name: str) -> str:
+    """Sanitize name to a safe Mermaid identifier."""
+    cleaned = re.sub(r"[^a-zA-Z0-9_]", "_", name)
+    if not cleaned or not cleaned[0].isalpha():
+        cleaned = "n_" + cleaned
+    return cleaned
+
+
+def render_dependency_diagram(
+    before: set[tuple[str, str]],
+    after: set[tuple[str, str]],
+) -> str:
+    """Render a Mermaid flowchart LR diagram for changed dependencies."""
+    added = sorted(after - before)
+    removed = sorted(before - after)
+
+    if not added and not removed:
+        return "_Keine Änderungen an den Modul-Abhängigkeiten._"
+
+    lines: list[str] = [
+        "```mermaid",
+        "flowchart LR",
+        "  classDef added stroke:#2ea44f,stroke-width:2px;",
+        "  classDef removed stroke:#cb2431,stroke-width:2px,stroke-dasharray: 5 5;",
+    ]
+
+    all_nodes: dict[str, str] = {}
+    for src, dst in added + removed:
+        all_nodes[src] = _mermaid_id(src)
+        all_nodes[dst] = _mermaid_id(dst)
+
+    for raw_label in sorted(all_nodes.keys()):
+        nid = all_nodes[raw_label]
+        safe_label = raw_label.replace('"', '\\"')
+        lines.append(f'  {nid}["{safe_label}"]')
+
+    for src, dst in added:
+        src_id = all_nodes[src]
+        dst_id = all_nodes[dst]
+        lines.append(f"  {src_id} -->|hinzugefügt| {dst_id}")
+
+    for src, dst in removed:
+        src_id = all_nodes[src]
+        dst_id = all_nodes[dst]
+        lines.append(f"  {src_id} -.->|entfernt| {dst_id}")
+
+    lines.append("```")
+    return "\n".join(lines)
 
 
 def render_change_doc(
@@ -56,6 +105,12 @@ def render_change_doc(
     lines.append(f"- **Geänderte Dateien:** {files_changed} (+{additions} / -{deletions})")
     lines.append(f"- **Akzeptanzkriterien:** {belegt_count}/{total_criteria} belegt")
     lines.append(f"- **Befunde:** {findings_count}")
+    lines.append("")
+
+    # 2. Abhängigkeitsdiagramm
+    lines.append("## Abhängigkeitsänderungen")
+    lines.append("")
+    lines.append(render_dependency_diagram(import_edges_before, import_edges_after))
     lines.append("")
 
     # 2. Geänderte Komponenten nach Paket gruppiert
