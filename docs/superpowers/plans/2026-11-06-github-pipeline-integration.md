@@ -151,9 +151,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 **Interfaces:**
 - Produces: `normalize_sarif(path: Path) -> list[dict]` mit Feldern `rule_id`, `file`, `line`, `category`.
 
-- [ ] **Step 1: Tests** – Gitleaks-SARIF-Fixture mit synthetischem Token; Ausgabe enthält keinen Tokenwert (Review-Fokus 2).
-- [ ] **Step 2–4:** Fehlschlag, Implementierung, Grün.
-- [ ] **Step 5: Commit** – `feat(security): normalize external SARIF findings`
+- [x] **Step 1: Tests** – Gitleaks-SARIF-Fixture mit synthetischem Token; Ausgabe enthält keinen Tokenwert (Review-Fokus 2).
+- [x] **Step 2–4:** Fehlschlag, Implementierung, Grün.
+- [x] **Step 5: Commit** – `feat(security): normalize external SARIF findings`
 
 ### Task 6: SAST und Python-Linter mit Sicherheitsregeln
 
