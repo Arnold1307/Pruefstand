@@ -242,9 +242,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 - Produces: `coverage(spec: dict, changed_files: list[Path], repo_root: Path) -> list[CoverageRow]` mit `ac_id`, `status` (`belegt` | `nicht belegt`), `evidence` (Datei:Zeile der Testfunktion mit `AC-n` im Namen oder Kommentar).
 - Standard-Regel: Ein Kriterium ohne Testbeleg in geänderten Dateien ist `nicht belegt`, nicht „falsch“.
 
-- [ ] **Step 1: Tests** – `AC-1` in Testname belegt; fehlende ID → `nicht belegt`; Kriterium mit `critical: true` ohne Beleg erzeugt Befund.
-- [ ] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
-- [ ] **Step 5: Commit** – `feat(spec): acceptance criteria coverage from tests`
+- [x] **Step 1: Tests** – `AC-1` in Testname belegt; fehlende ID → `nicht belegt`; Kriterium mit `critical: true` ohne Beleg erzeugt Befund.
+- [x] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
+- [x] **Step 5: Commit** – `feat(spec): acceptance criteria coverage from tests`
 
 ### Task 11a: Ticket-Quelle GitHub-Issues (nur wenn D7 die Quelle einschließt)
 
