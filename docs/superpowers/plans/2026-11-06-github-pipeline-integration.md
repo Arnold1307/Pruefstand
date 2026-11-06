@@ -172,9 +172,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 - Modify: `.github/workflows/pruefstand.yml` (Job `deps`: OSV-Scanner auf Lockfiles; vorhandener SBOM-Lauf übernehmen)
 - Create: `.github/dependabot.yml`
 
-- [ ] **Step 1: Test** – Dependabot-Konfiguration vorhanden; OSV-Job bricht bei fehlendem Lockfile nicht still ab, sondern meldet „nicht geprüft“.
-- [ ] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
-- [ ] **Step 5: Commit** – `ci(deps): osv scan and dependabot`
+- [x] **Step 1: Test** – Dependabot-Konfiguration vorhanden; OSV-Job bricht bei fehlendem Lockfile nicht still ab, sondern meldet „nicht geprüft“.
+- [x] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
+- [x] **Step 5: Commit** – `ci(deps): osv scan and dependabot`
 
 ### Task 8: Gate-Politik
 
