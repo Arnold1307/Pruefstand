@@ -189,7 +189,8 @@ def _raise_dead_letter(handoff: dict, attempts: int, detail: str, token: str | N
 
 def _post_once(req: Request, timeout: float) -> tuple[int | None, dict, BaseException | None]:
     try:
-        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- URL is checked by normalize_delivery_url (https, or http to localhost only)
+        # Reason: the URL is checked by normalize_delivery_url (https, or http to localhost only).
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urlopen(req, timeout=timeout) as response:
             status = getattr(response, "status", 200)
             raw = response.read()
