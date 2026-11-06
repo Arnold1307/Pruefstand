@@ -18,6 +18,7 @@ pruefstand-feedback = "pruefstand.feedback_cli:main"
 pruefstand-rule-proposals = "pruefstand.proposal_cli:main"
 pruefstand-agent = "pruefstand.agent_cli:main"
 pruefstand-spec = "pruefstand.spec_cli:main"
+pruefstand-action = "pruefstand.action_runner:main"
 
 [tool.setuptools.package-data]
 pruefstand = ["settings/*.toml"]

@@ -6,6 +6,7 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 ## [Unreleased]
 
 ### Added
+- Wiederverwendbare GitHub Action & Marketplace Integration (`action.yml`, `pruefstand.action_runner`): Composite Action mit Branding (`shield`, `blue`), Ein-/Ausgängen, automatischer Step Summary, SARIF-Export und CLI-Einstiegspunkt `pruefstand-action`.
 - GitHub CI/CD Pipeline (`.github/workflows/pruefstand.yml`): Read-Only PR Review, Concurrency-Abbruch, Pfadfilter für Doku-PRs, SARIF 2.1.0- und Change-Dokument-Artefakte.
 - GitHub Provider (`pruefstand.integrations.GitHubProvider`): rein lesender Abruf von PRs und Diffs über die GitHub-REST-API mit Head-SHA-Validierung und Secret-Scrubbing.
 - GitHub Issue Criteria Fetcher (`pruefstand.integrations.fetch_github_issue`): Extraktion von Akzeptanzkriterien aus Issue-Checklisten mit Prompt-Injection-Schutz (`is_data_only`).
