@@ -174,7 +174,9 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Run Semgrep security rules
         run: |
-          semgrep scan --config p/security-audit --sarif --output /tmp/semgrep.sarif src/ || true
+          # --error: exit non-zero on any finding. The two findings from the first run are
+          # suppressed in code with a reason (manifest_inventory.py, handoff.py).
+          semgrep scan --config p/security-audit --error --sarif --output /tmp/semgrep.sarif src/
       - name: Upload Semgrep SARIF
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         if: always()

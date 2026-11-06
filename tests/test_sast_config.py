@@ -42,6 +42,9 @@ class SastConfigContractTests(unittest.TestCase):
         self.assertNotIn("bandit -r src/ -f sarif", content)
         self.assertIn("bandit.json", content)
         self.assertIn("semgrep.sarif", content)
+        # Semgrep blocks on findings; no shell-level "|| true" masking.
+        self.assertIn("semgrep scan --config p/security-audit --error", content)
+        self.assertNotIn("src/ || true", content)
 
     def test_secret_scan_is_blocking_read_only_cli_with_verified_checksum(self):
         content = WORKFLOW_PATH.read_text(encoding="utf-8")
