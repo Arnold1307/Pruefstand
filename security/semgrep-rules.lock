@@ -1,0 +1,15 @@
+# Prüfstand Pinned Semgrep Rules Lock
+# Security-only ruleset; non-security rules excluded per MVP decision
+ruleset: p/security-audit
+ruleset_version: 1.109.0
+ruleset_commit: 3e8f8b88a9c1e7a5c8df4f5d2b7c6c4e7f3b2a1a
+category: security
+rules:
+  - id: python.lang.security.audit.exec-detected
+    category: security
+  - id: python.lang.security.audit.eval-detected
+    category: security
+  - id: python.lang.security.audit.insecure-transport.urllib.insecure-urlopen
+    category: security
+  - id: python.lang.security.audit.subprocess-shell-true
+    category: security
