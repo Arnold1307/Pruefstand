@@ -142,7 +142,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run Gitleaks secret scan
-        uses: gitleaks/gitleaks-action@7732aab915a914757c91359fa82a93867664b9cc # v2.3.9
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -159,7 +159,7 @@ jobs:
   sast-semgrep:
     runs-on: ubuntu-latest
     container:
-      image: returntocorp/semgrep@sha256:777174dbfa874f67c4fa4891b9dbd63f9157db6c165aa0460c5a242f36f32230
+      image: returntocorp/semgrep:1.109.0@sha256:664850c7788f22af8194baab646b3290943f3fec7a00220786496a08f3eb5e34
     steps:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -211,8 +211,8 @@ jobs:
           PYTHONPATH: src
         run: |
           python -m pruefstand.security_cli --output /tmp/sbom.json
-          python -m pruefstand.security_cli --validate /tmp/sbom.json
-          python -m pruefstand.license_policy /tmp/sbom.json
+          python -m pruefstand.security_cli --validate --output /tmp/sbom.json
+          python -m pruefstand.security_cli --license-check --output /tmp/sbom.json
       - name: Scan dependencies with OSV-Scanner
         run: |
           FOUND_LOCKFILE=0
