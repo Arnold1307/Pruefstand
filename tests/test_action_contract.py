@@ -154,6 +154,19 @@ class ActionRunnerTests(unittest.TestCase):
             summary_content = step_summary_file.read_text(encoding="utf-8")
             self.assertIn("Prüfstand", summary_content)
 
+    def test_action_runner_cli_main_supports_args(self):
+        from pruefstand.action_runner import main
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmppath = Path(tmpdir)
+            diff_file = tmppath / "test.diff"
+            diff_file.write_text("--- a/f.py\n+++ b/f.py\n@@ -0,0 +1 @@\n+x = 1\n", encoding="utf-8")
+            sarif_file = tmppath / "out.sarif"
+            with self.assertRaises(SystemExit) as cm:
+                main(["--diff-file", str(diff_file), "--sarif-output", str(sarif_file), "--command", "scan"])
+            self.assertEqual(cm.exception.code, 0)
+            self.assertTrue(sarif_file.is_file())
+
 
 if __name__ == "__main__":
     unittest.main()
