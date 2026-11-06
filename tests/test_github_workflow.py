@@ -77,3 +77,31 @@ class GitHubWorkflowContractTests(unittest.TestCase):
         self.assertIn("paths-ignore:", self.content)
         self.assertIn("docs/**", self.content)
 
+    def test_action_dogfood_job_present(self):
+        # The workflow must dogfood the repository's own action via uses: ./
+        self.assertRegex(self.content, r"\baction-dogfood:\s*")
+        self.assertIn("uses: ./", self.content)
+
+
+RELEASE_WORKFLOW_PATH = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "release.yml"
+
+
+class ReleaseWorkflowContractTests(unittest.TestCase):
+    def setUp(self):
+        self.assertTrue(
+            RELEASE_WORKFLOW_PATH.is_file(),
+            f"Release workflow does not exist at {RELEASE_WORKFLOW_PATH}",
+        )
+        self.content = RELEASE_WORKFLOW_PATH.read_text(encoding="utf-8")
+
+    def test_triggered_on_version_tags(self):
+        self.assertRegex(self.content, r"tags:\s*(\n\s+)?-\s*['\"]v\*['\"]")
+
+    def test_checkout_pinned(self):
+        uses_matches = re.findall(r"uses:\s*([^@\s]+)@([0-9a-fA-F]{40})", self.content)
+        self.assertGreaterEqual(len(uses_matches), 2)
+
+    def test_updates_major_tag_pointer(self):
+        self.assertIn("MAJOR_TAG", self.content)
+        self.assertIn("git tag", self.content)
+
