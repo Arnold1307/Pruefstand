@@ -209,9 +209,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 - Modify: `eval/regression/` (Baseline-Datei für Modelllauf)
 - Test: bestehende Eval-Tests
 
-- [ ] **Step 1:** Baseline mit Replay (`--replay`) ohne Netz erzeugen und versionieren.
-- [ ] **Step 2:** Live-Lauf nur nach D4 und mit Smoke-Skript (`scripts/openrouter-smoke.ps1`).
-- [ ] **Step 3: Commit** – `eval: baseline for github review`
+- [x] **Step 1:** Baseline mit Replay (`--replay`) ohne Netz erzeugen und versionieren.
+- [x] **Step 2:** Live-Lauf nur nach D4 und mit Smoke-Skript (`scripts/openrouter-smoke.ps1`).
+- [x] **Step 3: Commit** – `eval: baseline for github review`
 
 ### Task 10a: PR-Agent als Vergleichsbaseline (nur wenn D6 = ja)
 
