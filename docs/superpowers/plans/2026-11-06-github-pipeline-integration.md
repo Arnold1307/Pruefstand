@@ -333,8 +333,8 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 - Modify: `.github/workflows/pruefstand.yml` (`concurrency` mit Abbruch alter Läufe, `paths`-Filter für Doku-only-PRs)
 - Reference: Skill `github-actions-sparen` für Minutenbudget
 
-- [ ] **Step 1–4:** Test, Fehlschlag, Umsetzung, Grün.
-- [ ] **Step 5: Commit** – `ci: concurrency and path filters`
+- [x] **Step 1–4:** Test, Fehlschlag, Umsetzung, Grün.
+- [x] **Step 5: Commit** – `ci: concurrency and path filters`
 
 ### Task 18: Pilot und Nachweis
 
