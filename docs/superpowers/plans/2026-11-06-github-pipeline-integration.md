@@ -320,8 +320,8 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 - Modify: `.github/workflows/pruefstand.yml` (`$GITHUB_STEP_SUMMARY`, Artefakt `pruefstand-change.md`)
 - Modify: `web/` nur, wenn der Bericht im Viewer angezeigt werden soll; sonst keine Änderung (Frontend-Verträge müssen grün bleiben)
 
-- [ ] **Step 1–4:** Vertragstest, Fehlschlag, Umsetzung, Grün.
-- [ ] **Step 5: Commit** – `ci(doc): change document in step summary`
+- [x] **Step 1–4:** Vertragstest, Fehlschlag, Umsetzung, Grün.
+- [x] **Step 5: Commit** – `ci(doc): change document in step summary`
 
 ---
 
