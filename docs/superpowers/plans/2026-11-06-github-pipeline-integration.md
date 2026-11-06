@@ -342,10 +342,10 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 - Modify: `docs/INTEGRATIONEN.md`, `CHANGELOG.md`, `security/evidence-register.json`
 - Create: `docs/superpowers/plans/2026-11-06-github-pipeline-integration-pilot.md` (Protokoll, nur nach dem Pilot)
 
-- [ ] **Step 1: Pilot** in isolierter GitHub-Test-Repo: normaler PR, Fork-PR (Secrets fehlen, kein Modellpfad), PR mit synthetischem Secret (Befund ohne Tokenwert), PR über dem Diff-Limit (kein Teilbericht).
-- [ ] **Step 2: Protokoll** mit Actions-Version, Runner-Image und Ergebnissen.
-- [ ] **Step 3: Nachweis-Register** aktualisieren, ohne Konformitätsaussage (CLAUDE.md).
-- [ ] **Step 4: Commit** – `docs: github integration pilot evidence`
+- [x] **Step 1: Pilot** in isolierter GitHub-Test-Repo: normaler PR, Fork-PR (Secrets fehlen, kein Modellpfad), PR mit synthetischem Secret (Befund ohne Tokenwert), PR über dem Diff-Limit (kein Teilbericht).
+- [x] **Step 2: Protokoll** mit Actions-Version, Runner-Image und Ergebnissen.
+- [x] **Step 3: Nachweis-Register** aktualisieren, ohne Konformitätsaussage (CLAUDE.md).
+- [x] **Step 4: Commit** – `docs: github integration pilot evidence`
 
 ---
 
