@@ -17,6 +17,15 @@ class VersionTests(unittest.TestCase):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn(f"## [{pruefstand.__version__}]", changelog)
 
+    def test_build_system_and_packaging_configured(self):
+        with (ROOT / "pyproject.toml").open("rb") as handle:
+            config = tomllib.load(handle)
+        self.assertIn("build-system", config)
+        self.assertEqual(config["build-system"]["build-backend"], "setuptools.build_meta")
+        self.assertIn("tool", config)
+        self.assertIn("setuptools", config["tool"])
+        self.assertEqual(config["tool"]["setuptools"]["packages"]["find"]["where"], ["src"])
+
 
 if __name__ == "__main__":
     unittest.main()

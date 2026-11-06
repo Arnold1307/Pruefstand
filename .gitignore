@@ -6,3 +6,6 @@ venv/
 eval-result.json
 pruefstand.diff
 pruefstand-report.json
+*.egg-info/
+build/
+dist/

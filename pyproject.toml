@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "pruefstand-prototype"
 version = "1.0.0"
@@ -19,6 +23,9 @@ pruefstand-rule-proposals = "pruefstand.proposal_cli:main"
 pruefstand-agent = "pruefstand.agent_cli:main"
 pruefstand-spec = "pruefstand.spec_cli:main"
 pruefstand-action = "pruefstand.action_runner:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.setuptools.package-data]
 pruefstand = ["settings/*.toml"]
