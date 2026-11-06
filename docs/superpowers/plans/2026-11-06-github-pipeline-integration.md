@@ -162,9 +162,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 - Create: `security/semgrep-rules.lock` (gepinnte Regel-Revision)
 - Test: `tests/test_sast_config.py` (prüft Pins und dass nur Sicherheitsregeln aktiv sind)
 
-- [ ] **Step 1: Test** – Stil-Regeln sind nicht aktiv (MVP-Ausschluss); Werkzeugversionen sind exakt gepinnt; Container-Images nur mit `@sha256:`-Digest.
-- [ ] **Step 2–4:** Fehlschlag, Konfiguration, Grün.
-- [ ] **Step 5: Commit** – `ci(sast): pinned semgrep and bandit, security rules only`
+- [x] **Step 1: Test** – Stil-Regeln sind nicht aktiv (MVP-Ausschluss); Werkzeugversionen sind exakt gepinnt; Container-Images nur mit `@sha256:`-Digest.
+- [x] **Step 2–4:** Fehlschlag, Konfiguration, Grün.
+- [x] **Step 5: Commit** – `ci(sast): pinned semgrep and bandit, security rules only`
 
 ### Task 7: Abhängigkeiten und SBOM
 
