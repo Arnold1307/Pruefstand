@@ -115,11 +115,11 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 **Interfaces:**
 - Produces: `report_to_sarif(report: dict) -> dict` (SARIF 2.1.0). Mapping: `rule_id` → `ruleId`, Datei/Zeile → `physicalLocation`, Schweregrad → `level`. Feld `evidence` wird als Beschreibung gekürzt und Secret-Text nie übernommen (Review-Fokus 2).
 
-- [ ] **Step 1: Tests** – Schema-Pflichtfelder vorhanden; Funde ohne Zeile werden nicht als Zeile 0 ausgegeben; Tokenwert aus Fixture taucht nicht im SARIF-Text auf; Dateiname mit Sonderzeichen bleibt unverändert im JSON.
-- [ ] **Step 2: Fehlschlag bestätigen.**
-- [ ] **Step 3: Implementieren** – nur `json`, Stdlib.
-- [ ] **Step 4: Grün.**
-- [ ] **Step 5: Commit** – `feat(scan): SARIF 2.1.0 export without secret text`
+- [x] **Step 1: Tests** – Schema-Pflichtfelder vorhanden; Funde ohne Zeile werden nicht als Zeile 0 ausgegeben; Tokenwert aus Fixture taucht nicht im SARIF-Text auf; Dateiname mit Sonderzeichen bleibt unverändert im JSON.
+- [x] **Step 2: Fehlschlag bestätigen.**
+- [x] **Step 3: Implementieren** – nur `json`, Stdlib.
+- [x] **Step 4: Grün.**
+- [x] **Step 5: Commit** – `feat(scan): SARIF 2.1.0 export without secret text`
 
 ### Task 4: Workflow-Datei
 
