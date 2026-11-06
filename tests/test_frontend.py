@@ -129,6 +129,17 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('raw.tool === "review"', self.js)
         self.assertIn("validateReport(unwrapAgentResult(raw))", self.js)
 
+    def test_sarif_210_converted_and_unwrapped(self):
+        self.assertIn('raw.version === "2.1.0"', self.js)
+        self.assertIn("convertSarifToReport(raw)", self.js)
+        self.assertIn(".sarif", self.html)
+
+    def test_drag_and_drop_and_provenance_badges(self):
+        self.assertIn('"dragover"', self.js)
+        self.assertIn('"drop"', self.js)
+        self.assertIn("provenance", self.js)
+        self.assertIn(".provenance", self.css)
+
 
 if __name__ == "__main__":
     unittest.main()
