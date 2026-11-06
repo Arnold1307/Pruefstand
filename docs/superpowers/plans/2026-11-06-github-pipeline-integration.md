@@ -297,9 +297,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 **Interfaces:**
 - Produces: `render_change_doc(diff_stats: dict, import_edges_before: set[tuple[str, str]], import_edges_after: set[tuple[str, str]], coverage: list[CoverageRow], findings: list[dict]) -> str` erzeugt Markdown mit Abschnitten: Zusammenfassung, geänderte Komponenten je Paket, Test- und Abdeckungstabelle, Befunde mit Belegen.
 
-- [ ] **Step 1: Tests** – Ausgabe deterministisch (gleiche Eingabe, gleiche Ausgabe); Markdown-Sonderzeichen in Dateinamen escaped (Review-Fokus 4).
-- [ ] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
-- [ ] **Step 5: Commit** – `feat(doc): deterministic change document`
+- [x] **Step 1: Tests** – Ausgabe deterministisch (gleiche Eingabe, gleiche Ausgabe); Markdown-Sonderzeichen in Dateinamen escaped (Review-Fokus 4).
+- [x] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
+- [x] **Step 5: Commit** – `feat(doc): deterministic change document`
 
 ### Task 15: Visuelle Elemente
 
