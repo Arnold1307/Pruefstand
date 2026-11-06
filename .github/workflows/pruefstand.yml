@@ -1,0 +1,89 @@
+name: pruefstand
+
+on:
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.12', '3.13']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit tests
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -v
+
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.12'
+
+      - name: Extract base configuration
+        run: |
+          git show "origin/${{ github.base_ref }}:.pruefstand.toml" > /tmp/.pruefstand.toml || echo "# default config" > /tmp/.pruefstand.toml
+
+      - name: Generate PR unified diff
+        run: |
+          git diff "origin/${{ github.base_ref }}...HEAD" > /tmp/pr.diff
+
+      - name: Run deterministic diff scan and export SARIF
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m pruefstand.scan_cli /tmp/pr.diff \
+            --project "${{ github.repository }}" \
+            --commit "${{ github.event.pull_request.head.sha }}" \
+            --sarif /tmp/pruefstand.sarif \
+            --output /tmp/pruefstand-scan.json
+
+      - name: Run Prüfstand Agent Review (read-only / offline model)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONPATH: src
+        run: |
+          python -m pruefstand.agent_cli \
+            --diff /tmp/pr.diff \
+            --project "${{ github.repository }}" \
+            --commit "${{ github.event.pull_request.head.sha }}" \
+            --title "${{ github.event.pull_request.title }}" \
+            --config /tmp/.pruefstand.toml \
+            --output /tmp/review-summary.md \
+            review
+          cat /tmp/review-summary.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload review artifacts
+        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        with:
+          name: pruefstand-reports
+          path: |
+            /tmp/pruefstand.sarif
+            /tmp/pruefstand-scan.json
+            /tmp/review-summary.md
+          retention-days: 14

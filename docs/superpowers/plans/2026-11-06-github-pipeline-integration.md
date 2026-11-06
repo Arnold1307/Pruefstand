@@ -130,12 +130,12 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 **Interfaces:**
 - Konsumiert: CLIs aus Tasks 2–3; Umgebung `GITHUB_TOKEN` (read-only Scope).
 
-- [ ] **Step 1: Vertragstest** – `on: pull_request` vorhanden, `pull_request_target` nicht; `permissions: contents: read` als Standard; Aktionen mit vollem Commit-SHA gepinnt; `concurrency` gesetzt.
-- [ ] **Step 2: Fehlschlag.**
-- [ ] **Step 3: Workflow schreiben** – Jobs: `unit-tests` (Python 3.12 und 3.15), `review` (Diff, Scan, Agent ohne Modell, SARIF, Step-Summary, Artefakt mit `retention-days`). Konfiguration aus Base-Branch (`git show <base>:.pruefstand.toml`), nicht aus dem PR-Checkout (Review-Fokus 3). Trigger bleibt `pull_request`; PR-Agent nutzt `pull_request_target` für Kommentarbefehle, das ist für uns erst relevant, wenn ein Befehlsbetrieb geplant wird (siehe Vergleich).
-- [ ] **Step 4: Grün.**
-- [ ] **Step 5: Pilot in isolierter Test-Repo** – Ergebnis dokumentieren in `docs/INTEGRATIONEN.md`.
-- [ ] **Step 6: Commit** – `ci(github): read-only review workflow`
+- [x] **Step 1: Vertragstest** – `on: pull_request` vorhanden, `pull_request_target` nicht; `permissions: contents: read` als Standard; Aktionen mit vollem Commit-SHA gepinnt; `concurrency` gesetzt.
+- [x] **Step 2: Fehlschlag.**
+- [x] **Step 3: Workflow schreiben** – Jobs: `unit-tests` (Python 3.12 und 3.15), `review` (Diff, Scan, Agent ohne Modell, SARIF, Step-Summary, Artefakt mit `retention-days`). Konfiguration aus Base-Branch (`git show <base>:.pruefstand.toml`), nicht aus dem PR-Checkout (Review-Fokus 3). Trigger bleibt `pull_request`; PR-Agent nutzt `pull_request_target` für Kommentarbefehle, das ist für uns erst relevant, wenn ein Befehlsbetrieb geplant wird (siehe Vergleich).
+- [x] **Step 4: Grün.**
+- [x] **Step 5: Pilot in isolierter Test-Repo** – Ergebnis dokumentieren in `docs/INTEGRATIONEN.md`.
+- [x] **Step 6: Commit** – `ci(github): read-only review workflow`
 
 ---
 
