@@ -99,11 +99,11 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 **Interfaces:**
 - Konsumiert: `fetch_github_pr_diff` (Task 1).
 
-- [ ] **Step 1: Test** – CLI mit `--source github` und Stub-Transport erzeugt Review-Markdown; fehlendes `GITHUB_TOKEN` bricht mit klarer Meldung ab.
-- [ ] **Step 2: Fehlschlag bestätigen.**
-- [ ] **Step 3: Verdrahten** – keine Token-Option auf der CLI.
-- [ ] **Step 4: Grün.**
-- [ ] **Step 5: Commit** – `feat(agent): github source in CLI`
+- [x] **Step 1: Test** – CLI mit `--source github` und Stub-Transport erzeugt Review-Markdown; fehlendes `GITHUB_TOKEN` bricht mit klarer Meldung ab.
+- [x] **Step 2: Fehlschlag bestätigen.**
+- [x] **Step 3: Verdrahten** – keine Token-Option auf der CLI.
+- [x] **Step 4: Grün.**
+- [x] **Step 5: Commit** – `feat(agent): github source in CLI`
 
 ### Task 3: SARIF-Export
 

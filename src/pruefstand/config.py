@@ -121,7 +121,7 @@ def load_settings(config_path: Path | None = None,
     for section, key, value in overrides or []:
         _apply(data, section, key, value)
     if data["config"]["publish_output"]:
-        raise ConfigError("config.publish_output=true is not permitted: Prüfstand never writes to GitLab")
+        raise ConfigError("config.publish_output=true is not permitted: Prüfstand never writes to GitLab or GitHub")
     if data["config"]["output_format"] not in OUTPUT_FORMATS:
         raise ConfigError("config.output_format must be markdown or json")
     if not 1_000 <= data["config"]["max_model_chars"] <= 200_000:
