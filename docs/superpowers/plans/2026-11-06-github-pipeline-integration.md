@@ -222,10 +222,10 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 **Interfaces:**
 - Konsumiert: Eval-Fälle aus `eval/regression/`; Bericht von PR-Agent im JSON- oder Markdown-Format.
 
-- [ ] **Step 1: Konfiguration festlegen** – PR-Agent nur als pinned Container (`pragent/pr-agent@sha256:<digest>`), Kommentar-, Label- und Publish-Funktionen aus, nur `review`-Befehl auf denselben Diffs wie Prüfstand.
-- [ ] **Step 2: Vergleich** – Präzision, Recall und Beleg-Quote auf denselben Fällen; Ergebnis mit Wilson-Intervall aus dem Scorer.
-- [ ] **Step 3: Auswertung** – Keine Schlussfolgerung auf Basis der 10 synthetischen Fälle; Ergebnis nur als Hinweis.
-- [ ] **Step 4: Commit** – `eval: pr-agent baseline protocol`
+- [x] **Step 1: Konfiguration festlegen** – PR-Agent nur als pinned Container (`pragent/pr-agent@sha256:<digest>`), Kommentar-, Label- und Publish-Funktionen aus, nur `review`-Befehl auf denselben Diffs wie Prüfstand.
+- [x] **Step 2: Vergleich** – Präzision, Recall und Beleg-Quote auf denselben Fällen; Ergebnis mit Wilson-Intervall aus dem Scorer.
+- [x] **Step 3: Auswertung** – Keine Schlussfolgerung auf Basis der 10 synthetischen Fälle; Ergebnis nur als Hinweis.
+- [x] **Step 4: Commit** – `eval: pr-agent baseline protocol`
 
 ---
 
