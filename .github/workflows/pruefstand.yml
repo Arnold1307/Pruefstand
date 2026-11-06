@@ -80,6 +80,45 @@ jobs:
             review
           cat /tmp/review-summary.md >> $GITHUB_STEP_SUMMARY
 
+      - name: Generate PR change documentation
+        env:
+          PYTHONPATH: src
+        run: |
+          python -c "
+          from pathlib import Path
+          import json
+          from pruefstand.change_doc import render_change_doc
+          from pruefstand.spec_coverage import coverage
+          from pruefstand.spec import load_spec
+
+          diff_file = Path('/tmp/pr.diff')
+          scan_file = Path('/tmp/pruefstand-scan.json')
+          findings = []
+          if scan_file.is_file():
+              scan_data = json.loads(scan_file.read_text(encoding='utf-8'))
+              findings = scan_data.get('findings', [])
+
+          changed_files = []
+          if diff_file.is_file():
+              for line in diff_file.read_text(encoding='utf-8', errors='replace').splitlines():
+                  if line.startswith('+++ b/'):
+                      changed_files.append(line[6:])
+
+          cov = []
+          spec_file = Path('/tmp/base-spec.json')
+          if spec_file.is_file():
+              try:
+                  spec = load_spec(spec_file)
+                  cov = coverage(spec, changed_files)
+              except Exception:
+                  pass
+
+          diff_stats = {'files': changed_files, 'files_changed': len(changed_files)}
+          doc = render_change_doc(diff_stats, set(), set(), cov, findings)
+          Path('/tmp/pruefstand-change.md').write_text(doc, encoding='utf-8')
+          "
+          cat /tmp/pruefstand-change.md >> $GITHUB_STEP_SUMMARY
+
       - name: Upload review artifacts
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         with:
@@ -88,6 +127,7 @@ jobs:
             /tmp/pruefstand.sarif
             /tmp/pruefstand-scan.json
             /tmp/review-summary.md
+            /tmp/pruefstand-change.md
           retention-days: 14
 
   secrets:
