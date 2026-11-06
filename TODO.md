@@ -19,7 +19,7 @@ Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festge
 - [ ] **Live-Modelltest:** `OPENROUTER_API_KEY` setzen und `scripts/openrouter-smoke.ps1 -Model <slug>` ausführen; Ergebnisse auswerten, Aufzeichnung (`model.jsonl`) ablegen. Erst danach Prompts auf `train`/`validation` vergleichen.
 - [ ] Anbieterfreigabe: OpenRouter bzw. Zielanbieter in die Provider-Matrix (`MVP_DECISION.md`) aufnehmen, bevor echter Quellcode übertragen wird.
 - [ ] Agenten-CI-Job (`pruefstand-review.md`, `pruefstand-describe.md`) in einem isolierten GitLab-Testprojekt validieren.
-- [ ] Paketinstallation (`pip install`) der Einstiegspunkte testen; Build-Backend in `pyproject.toml` festlegen.
+- [x] Paketinstallation (`pip install`) der Einstiegspunkte getestet; Build-Backend in `pyproject.toml` festgelegt (`setuptools.build_meta`, `[build-system]`, `[tool.setuptools.packages.find]`).
 - [ ] Bewusst offen, braucht Receiver-Vertrag und Security-Review: Veröffentlichen als MR-Kommentar (`publish_output`), Webhook-Betrieb, Labels am MR setzen, Changelog committen, übernehmbare Vorschläge.
 
 ## 1. Befund-Rückkanal und Team-Regeln
