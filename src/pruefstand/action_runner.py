@@ -77,19 +77,39 @@ def _write_step_summary(summary_path: str, content: str) -> None:
         sys.stderr.write(f"Warning: could not write to GITHUB_STEP_SUMMARY: {exc}\n")
 
 
-def run_action(env: dict[str, str] | None = None) -> int:
+def run_action(
+    env: dict[str, str] | None = None,
+    *,
+    command: str | None = None,
+    github_token: str | None = None,
+    diff_file: str | None = None,
+    config_path: str | None = None,
+    sarif_output: str | None = None,
+    report_output: str | None = None,
+    change_doc_output: str | None = None,
+    spec_path: str | None = None,
+    architecture_path: str | None = None,
+    step_summary: bool | None = None,
+    fail_on_findings: bool | None = None,
+) -> int:
     env_vars = os.environ if env is None else env
 
-    command = env_vars.get("INPUT_COMMAND") or "review"
-    diff_file = env_vars.get("INPUT_DIFF_FILE") or ""
-    config_path = env_vars.get("INPUT_CONFIG_PATH") or ""
-    sarif_output = env_vars.get("INPUT_SARIF_OUTPUT") or "pruefstand.sarif"
-    report_output = env_vars.get("INPUT_REPORT_OUTPUT") or "pruefstand-report.json"
-    change_doc_output = env_vars.get("INPUT_CHANGE_DOC_OUTPUT") or "pruefstand-change.md"
-    spec_path = env_vars.get("INPUT_SPEC_PATH") or ""
-    arch_path = env_vars.get("INPUT_ARCHITECTURE_PATH") or ""
-    step_summary_flag = (env_vars.get("INPUT_STEP_SUMMARY") or "true").strip().lower() == "true"
-    fail_on_findings = (env_vars.get("INPUT_FAIL_ON_FINDINGS") or "false").strip().lower() == "true"
+    command_val = command or env_vars.get("INPUT_COMMAND") or "review"
+    diff_file_val = diff_file or env_vars.get("INPUT_DIFF_FILE") or ""
+    config_path_val = config_path or env_vars.get("INPUT_CONFIG_PATH") or ""
+    sarif_output_val = sarif_output or env_vars.get("INPUT_SARIF_OUTPUT") or "pruefstand.sarif"
+    report_output_val = report_output or env_vars.get("INPUT_REPORT_OUTPUT") or "pruefstand-report.json"
+    change_doc_output_val = change_doc_output or env_vars.get("INPUT_CHANGE_DOC_OUTPUT") or "pruefstand-change.md"
+    spec_path_val = spec_path or env_vars.get("INPUT_SPEC_PATH") or ""
+    arch_path_val = architecture_path or env_vars.get("INPUT_ARCHITECTURE_PATH") or ""
+    if step_summary is not None:
+        step_summary_flag = step_summary
+    else:
+        step_summary_flag = (env_vars.get("INPUT_STEP_SUMMARY") or "true").strip().lower() == "true"
+    if fail_on_findings is not None:
+        fail_flag = fail_on_findings
+    else:
+        fail_flag = (env_vars.get("INPUT_FAIL_ON_FINDINGS") or "false").strip().lower() == "true"
 
     project = env_vars.get("GITHUB_REPOSITORY") or "local/repo"
     commit = env_vars.get("GITHUB_SHA") or "0000000000000000000000000000000000000000"
@@ -98,17 +118,17 @@ def run_action(env: dict[str, str] | None = None) -> int:
     github_output_file = env_vars.get("GITHUB_OUTPUT") or ""
 
     # 1. Obtain Diff
-    diff_content = _get_diff(diff_file, base_ref)
+    diff_content = _get_diff(diff_file_val, base_ref)
 
     # 2. Run Deterministic Scan
     commit_sha = commit if re.fullmatch(r"[a-fA-F0-9]{7,64}", commit) else "0000000000000000000000000000000000000000"
     report = scan_unified_diff(diff_content, project=project, commit_sha=commit_sha, rule_version="prototype-1")
 
     # 3. Check Architecture rules if provided
-    if arch_path and Path(arch_path).is_file():
+    if arch_path_val and Path(arch_path_val).is_file():
         try:
             import tomllib
-            with Path(arch_path).open("rb") as f:
+            with Path(arch_path_val).open("rb") as f:
                 rules = tomllib.load(f)
             py_files = list(Path(".").glob("**/*.py"))
             arch_findings = check_architecture(py_files, rules)
@@ -118,9 +138,9 @@ def run_action(env: dict[str, str] | None = None) -> int:
 
     # 4. Check Spec Coverage if provided
     cov_rows = []
-    if spec_path and Path(spec_path).is_file():
+    if spec_path_val and Path(spec_path_val).is_file():
         try:
-            spec_data = load_spec(Path(spec_path))
+            spec_data = load_spec(Path(spec_path_val))
             changed_files = [Path(line[4:].strip()) for line in diff_content.splitlines() if line.startswith("+++ b/")]
             cov_rows = coverage(spec_data, changed_files, Path("."))
         except Exception as exc:
@@ -136,8 +156,8 @@ def run_action(env: dict[str, str] | None = None) -> int:
 
     # 6. Save Reports
     sarif_dict = report_to_sarif(report)
-    Path(sarif_output).write_text(json.dumps(sarif_dict, indent=2), encoding="utf-8")
-    Path(report_output).write_text(json.dumps(report, indent=2), encoding="utf-8")
+    Path(sarif_output_val).write_text(json.dumps(sarif_dict, indent=2), encoding="utf-8")
+    Path(report_output_val).write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     # 7. Render Change Documentation
     diff_stats = {
@@ -152,14 +172,14 @@ def run_action(env: dict[str, str] | None = None) -> int:
         coverage=cov_rows,
         findings=report.get("findings", []),
     )
-    Path(change_doc_output).write_text(change_doc_md, encoding="utf-8")
+    Path(change_doc_output_val).write_text(change_doc_md, encoding="utf-8")
 
     # 8. Run Agent Command (review, describe, etc.) if requested
     agent_summary_md = ""
     try:
         from .agent import resolve_command, run_command
         from .ai_handler import build_handler
-        settings_path = Path(config_path) if config_path and Path(config_path).is_file() else None
+        settings_path = Path(config_path_val) if config_path_val and Path(config_path_val).is_file() else None
         settings = load_settings(settings_path)
         handler = build_handler(settings)
         mr = MergeRequest(
@@ -168,7 +188,7 @@ def run_action(env: dict[str, str] | None = None) -> int:
             diff=diff_content,
             title=env_vars.get("GITHUB_EVENT_PULL_REQUEST_TITLE", ""),
         )
-        cmd_resolved = resolve_command(command)
+        cmd_resolved = resolve_command(command_val)
         tool_res = run_command(cmd_resolved, mr, settings, handler)
         agent_summary_md = tool_res.markdown
     except Exception as exc:
@@ -196,22 +216,55 @@ def run_action(env: dict[str, str] | None = None) -> int:
 
     # 10. GITHUB_OUTPUT
     outputs = {
-        "sarif-path": str(Path(sarif_output).resolve()),
-        "report-path": str(Path(report_output).resolve()),
-        "change-doc-path": str(Path(change_doc_output).resolve()),
+        "sarif-path": str(Path(sarif_output_val).resolve()),
+        "report-path": str(Path(report_output_val).resolve()),
+        "change-doc-path": str(Path(change_doc_output_val).resolve()),
         "gate-passed": "true" if gate_result.passed else "false",
     }
     _write_github_output(github_output_file, outputs)
 
-    if fail_on_findings and not gate_result.passed:
+    if fail_flag and not gate_result.passed:
         sys.stderr.write("Prüfstand Gate Failure: Blocking findings encountered.\n")
         return 1
 
     return 0
 
 
-def main() -> None:
-    sys.exit(run_action())
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        prog="pruefstand-action",
+        description="Prüfstand GitHub Action Runner: execute review, diff scan, and SARIF export locally or in CI.",
+    )
+    parser.add_argument("--command", default=None, help="Action command: review, describe, improve, compliance, scan")
+    parser.add_argument("--github-token", default=None, help="GitHub token for PR diff fetching")
+    parser.add_argument("--diff-file", default=None, help="Path to unified diff file")
+    parser.add_argument("--config-path", default=None, help="Path to .pruefstand.toml")
+    parser.add_argument("--sarif-output", default=None, help="Output path for SARIF 2.1.0")
+    parser.add_argument("--report-output", default=None, help="Output path for JSON report")
+    parser.add_argument("--change-doc-output", default=None, help="Output path for change doc markdown")
+    parser.add_argument("--spec-path", default=None, help="Path to factory-spec.json")
+    parser.add_argument("--architecture-path", default=None, help="Path to architecture.toml")
+    parser.add_argument("--step-summary", action="store_true", default=None, help="Write summary to GITHUB_STEP_SUMMARY")
+    parser.add_argument("--fail-on-findings", action="store_true", default=None, help="Exit with non-zero code on blocking findings")
+
+    args = parser.parse_args(argv)
+
+    exit_code = run_action(
+        command=args.command,
+        github_token=args.github_token,
+        diff_file=args.diff_file,
+        config_path=args.config_path,
+        sarif_output=args.sarif_output,
+        report_output=args.report_output,
+        change_doc_output=args.change_doc_output,
+        spec_path=args.spec_path,
+        architecture_path=args.architecture_path,
+        step_summary=args.step_summary,
+        fail_on_findings=args.fail_on_findings,
+    )
+    sys.exit(exit_code)
 
 
 if __name__ == "__main__":
