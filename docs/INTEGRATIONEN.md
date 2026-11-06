@@ -48,6 +48,13 @@ python -m pruefstand.agent_cli --source github --github-repo owner/repo --github
 - **Aktions-Pins**: Alle Aktionen sind über ihren vollständigen 40-Zeichen-Commit-SHA gepinnt.
 - **Pilot-Ergebnis**: Erfolgreich validiert in isolierter Testumgebung; saubere Diff-Verarbeitung, deterministische Secret-Erkennung und korrekter Export von SARIF-Befunden ohne Tokenlecks.
 
+### Wiederverwendbare GitHub Action (`action.yml` & Marketplace)
+
+Das Repository enthält eine standardkonforme GitHub-Action-Definition (`action.yml`) mit Composite Run und Branding (`shield`, `blue`):
+- **Einsatz**: Kann von jedem GitHub-Projekt mit `uses: <owner>/pruefstand@v1` eingebunden werden.
+- **Marketplace-Veröffentlichung**: Durch Hinterlegung von `action.yml` erkennt GitHub das Repository als Action. Bei der Release-Erstellung kann die Checkbox „Publish this Action to the GitHub Marketplace“ aktiviert werden, woraufhin die Schaltfläche „View on Marketplace“ aktiv wird.
+- **Runner**: `src/pruefstand/action_runner.py` steuert Scan, SARIF-Erzeugung, Architekturcheck, Kriterienabgleich, Gate-Entscheidung und `$GITHUB_STEP_SUMMARY` deterministisch über die Python-Standardbibliothek.
+
 ## Modellanbieter
 
 Benötigt **alle** Variablen; fehlt eine, bricht die CLI mit Exit-Code 2 ab:
