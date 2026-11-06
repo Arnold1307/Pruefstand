@@ -50,3 +50,19 @@ class GitHubWorkflowContractTests(unittest.TestCase):
 
     def test_artifact_retention_days_configured(self):
         self.assertIn("retention-days:", self.content)
+
+    def test_ai_review_job_environment_and_fork_exclusion(self):
+        # AI review job must require the ai-review environment and exclude forks
+        self.assertRegex(self.content, r"\bai-review:\s*")
+        self.assertIn("environment: ai-review", self.content)
+        # Check fork exclusion condition
+        self.assertTrue(
+            "github.event.pull_request.head.repo.full_name == github.repository" in self.content
+            or "!github.event.pull_request.head.repo.fork" in self.content
+        )
+        # Model keys must not be referenced in review or unit-tests jobs without environment
+        # Split content before ai-review job
+        parts = self.content.split("ai-review:")
+        before_ai_review = parts[0]
+        self.assertNotIn("OPENROUTER_API_KEY", before_ai_review)
+
