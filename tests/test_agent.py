@@ -285,9 +285,9 @@ class ToolTests(unittest.TestCase):
 
 
 class AgentCliTests(unittest.TestCase):
-    def run_cli(self, argv):
+    def run_cli(self, argv, env=None):
         stdout, stderr = io.StringIO(), io.StringIO()
-        with patch.dict(os.environ, {}, clear=True), \
+        with patch.dict(os.environ, env or {}, clear=True), \
                 contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             code = agent_main(argv)
         return code, stdout.getvalue(), stderr.getvalue()
@@ -316,6 +316,33 @@ class AgentCliTests(unittest.TestCase):
         code, _, err = self.run_cli(["review"])
         self.assertEqual(code, 2)
         self.assertIn("must be configured", err)
+
+    def test_github_source_cli(self):
+        from pruefstand.integrations import fetch_github_pr
+
+        # Missing GITHUB_TOKEN aborts with clear error (exit code 2)
+        code, _, err = self.run_cli(["--source", "github", "--github-repo", "owner/repo", "--github-pr", "12", "review"])
+        self.assertEqual(code, 2)
+        self.assertIn("GITHUB_TOKEN", err)
+
+        # Stub transport returns valid PR data and diff
+        def stub_transport(url, headers=None):
+            if "/files" in url:
+                return [{"filename": "src/pay.py", "status": "modified", "patch": "@@ -1,1 +1,2 @@\n+print(1)\n"}], {}
+            return {
+                "head": {"sha": "abcdef0123456789abcdef0123456789abcdef01", "ref": "feature"},
+                "base": {"ref": "main"},
+                "title": "Fix pay",
+                "body": "PR description",
+            }, {}
+
+        with patch("pruefstand.git_providers.fetch_github_pr", side_effect=lambda *a, **kw: fetch_github_pr(*a, transport=stub_transport)):
+            code, out, err = self.run_cli(
+                ["--source", "github", "--github-repo", "owner/repo", "--github-pr", "12", "review"],
+                env={"GITHUB_TOKEN": "ghp_mock_token"},
+            )
+            self.assertEqual(code, 0)
+            self.assertIn("## Prüfstand-Review", out)
 
 
 if __name__ == "__main__":

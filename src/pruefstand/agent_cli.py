@@ -16,7 +16,13 @@ from pathlib import Path
 from .agent import COMMANDS, help_text, resolve_command, run_command
 from .ai_handler import build_handler
 from .config import ConfigError, default_config_path, load_settings, parse_overrides
-from .git_providers import GitLabProvider, GitProvider, LocalDiffProvider, LocalGitProvider
+from .git_providers import (
+    GitHubProvider,
+    GitLabProvider,
+    GitProvider,
+    LocalDiffProvider,
+    LocalGitProvider,
+)
 from .integrations import IntegrationError
 from .report import ReportError
 from .spec import SpecError, load_spec
@@ -29,6 +35,12 @@ def _parser() -> argparse.ArgumentParser:
         prog="pruefstand-agent",
         description="Read-only MR review agent (review, describe, improve, ask, update_changelog, compliance).",
         epilog="Settings: --section.key=value, e.g. --pr_reviewer.num_max_findings=3")
+    parser.add_argument("--source", choices=("gitlab", "github", "diff", "local"),
+                        help="explicit source provider (default: inferred from other options)")
+    parser.add_argument("--github-repo", help="GitHub repository in owner/repo format")
+    parser.add_argument("--github-pr", type=int, help="GitHub pull request number")
+    parser.add_argument("--github-api-url", default="https://api.github.com",
+                        help="GitHub API base URL (default: https://api.github.com)")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--mr_url", help="GitLab MR URL below PRUEFSTAND_GITLAB_URL")
     source.add_argument("--diff", type=Path, help="local unified diff file instead of GitLab")
@@ -55,7 +67,12 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _provider(args: argparse.Namespace, parser: argparse.ArgumentParser) -> GitProvider:
-    if args.diff:
+    if args.source == "github":
+        if args.github_repo and args.github_pr:
+            return GitHubProvider(getattr(args, "github_api_url", "https://api.github.com"),
+                                  args.github_repo, args.github_pr)
+        return GitHubProvider.from_env()
+    if args.diff or args.source == "diff":
         if not args.project or not args.commit:
             parser.error("--diff requires --project and --commit")
         description = ""
@@ -64,10 +81,15 @@ def _provider(args: argparse.Namespace, parser: argparse.ArgumentParser) -> GitP
             description = raw.decode("utf-8", errors="replace")
         return LocalDiffProvider(args.diff, project=args.project, commit_sha=args.commit,
                                  title=args.title, description=description)
-    if args.local:
+    if args.local or args.source == "local":
         return LocalGitProvider(args.repo, base=args.base, project=args.project or "")
     if args.mr_url:
+        if "github.com" in args.mr_url or "/pull/" in args.mr_url:
+            return GitHubProvider.from_url(args.mr_url)
         return GitLabProvider.from_url(args.mr_url)
+    if args.github_repo and args.github_pr:
+        return GitHubProvider(getattr(args, "github_api_url", "https://api.github.com"),
+                              args.github_repo, args.github_pr)
     return GitLabProvider.from_env()
 
 
