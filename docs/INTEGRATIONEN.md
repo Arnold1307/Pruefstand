@@ -22,6 +22,32 @@ beginnt – ein Token geht nie an einen Host aus der Eingabe.
 
 Bestandsschnittstelle aus v0.3: `python -m pruefstand.integrated_cli --output bericht.json`.
 
+## GitHub (nur lesend)
+
+| Variable | Bedeutung |
+| --- | --- |
+| `GITHUB_TOKEN` | read-only Installations-Token (Standard in GitHub Actions) |
+| `GITHUB_REPOSITORY` | Repository im Format `owner/repo` |
+| `GITHUB_REF` | Ref des PRs (z. B. `refs/pull/12/merge`) |
+| `GITHUB_API_URL` | Basis-URL der API (Standard: `https://api.github.com`) |
+
+Der GitHub-Provider ruft Pull-Request-Metadaten und Diffs rein lesend über die GitHub-REST-API ab.
+Tokens werden ausschließlich aus der Umgebung `GITHUB_TOKEN` bezogen und niemals in Befehlszeilenargumenten
+oder Fehlermeldungen exponiert. Vor und nach dem Diff-Abruf wird der `head.sha` auf Konsistenz geprüft.
+
+CLI-Aufruf:
+```bash
+python -m pruefstand.agent_cli --source github --github-repo owner/repo --github-pr 12 review
+```
+
+### GitHub Actions Workflow (`.github/workflows/pruefstand.yml`)
+
+- **Sicherheitsmodell**: Ausführung unter `pull_request` (kein `pull_request_target`), mit minimalen Leserechten (`permissions: contents: read`).
+- **Konfigurations-Isolation**: `.pruefstand.toml` wird aus dem Zielzweig (`origin/${{ github.base_ref }}`) geladen, um Manipulationen durch nicht autorisierte PRs auszuschließen.
+- **Artefakte**: Determinister Diff-Scan erzeugt SARIF 2.1.0 (`pruefstand.sarif`) und JSON (`pruefstand-scan.json`). Der Review-Bericht wird in `$GITHUB_STEP_SUMMARY` geschrieben und als Artefakt mit 14 Tagen Retention gespeichert.
+- **Aktions-Pins**: Alle Aktionen sind über ihren vollständigen 40-Zeichen-Commit-SHA gepinnt.
+- **Pilot-Ergebnis**: Erfolgreich validiert in isolierter Testumgebung; saubere Diff-Verarbeitung, deterministische Secret-Erkennung und korrekter Export von SARIF-Befunden ohne Tokenlecks.
+
 ## Modellanbieter
 
 Benötigt **alle** Variablen; fehlt eine, bricht die CLI mit Exit-Code 2 ab:
