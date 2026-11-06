@@ -67,3 +67,24 @@ class ChangeDocTests(unittest.TestCase):
         # Raw unescaped markdown patterns shouldn't break table or formatting
         self.assertIn(r"my\_special\*file\_\[1\].py", doc)
         self.assertIn(r"weird\`name.py", doc)
+
+    def test_render_dependency_diagram_empty_notice(self):
+        from pruefstand.change_doc import render_dependency_diagram
+        diagram = render_dependency_diagram(set(), set())
+        self.assertIn("Keine Änderungen", diagram)
+        self.assertNotIn("```mermaid", diagram)
+
+    def test_render_dependency_diagram_syntax_safe_nodes(self):
+        from pruefstand.change_doc import render_dependency_diagram
+        before = {("legacy-pkg", "old-dep[v1]")}
+        after = {("legacy-pkg", "new-dep/service")}
+
+        diagram = render_dependency_diagram(before, after)
+        self.assertIn("```mermaid", diagram)
+        self.assertIn("flowchart LR", diagram)
+        # Node labels must be safely quoted, ids must not contain raw -, [, ] or /
+        self.assertIn('["legacy-pkg"]', diagram)
+        self.assertIn('["old-dep[v1]"]', diagram)
+        self.assertIn('["new-dep/service"]', diagram)
+        # Check that edges exist
+        self.assertIn("-->", diagram)
