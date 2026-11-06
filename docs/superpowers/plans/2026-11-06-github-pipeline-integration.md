@@ -185,9 +185,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 **Interfaces:**
 - Produces: `evaluate_gate(findings: list[dict], policy: dict) -> GateResult` mit `passed: bool` und `reasons: list[str]`. Standard: nur Befunde mit `category == "security"`, Schweregrad hoch und vorhandenem Beleg blockieren; alles andere ist informativ.
 
-- [ ] **Step 1: Tests** – Befund ohne Beleg blockiert nicht; Befund mit Beleg blockiert; Politik aus Base-Branch wird verwendet.
-- [ ] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
-- [ ] **Step 5: Commit** – `feat(gate): evidence-based blocking policy`
+- [x] **Step 1: Tests** – Befund ohne Beleg blockiert nicht; Befund mit Beleg blockiert; Politik aus Base-Branch wird verwendet.
+- [x] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
+- [x] **Step 5: Commit** – `feat(gate): evidence-based blocking policy`
 
 ---
 
