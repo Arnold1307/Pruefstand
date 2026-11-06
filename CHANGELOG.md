@@ -6,6 +6,17 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 ## [Unreleased]
 
 ### Added
+- GitHub CI/CD Pipeline (`.github/workflows/pruefstand.yml`): Read-Only PR Review, Concurrency-Abbruch, Pfadfilter für Doku-PRs, SARIF 2.1.0- und Change-Dokument-Artefakte.
+- GitHub Provider (`pruefstand.integrations.GitHubProvider`): rein lesender Abruf von PRs und Diffs über die GitHub-REST-API mit Head-SHA-Validierung und Secret-Scrubbing.
+- GitHub Issue Criteria Fetcher (`pruefstand.integrations.fetch_github_issue`): Extraktion von Akzeptanzkriterien aus Issue-Checklisten mit Prompt-Injection-Schutz (`is_data_only`).
+- SARIF 2.1.0 Export (`pruefstand.sarif`): Konvertierung von Prüfstand-Befunden in standardisiertes SARIF 2.1.0.
+- Externe Befunde & Gitleaks Normalisierung (`pruefstand.external_findings`): Bereinigung und Secret-Maskierung von SARIF-Befunden externer Scanner.
+- Gate-Policy (`pruefstand.gate_policy`): Bewertung von Befunden und Blockieren bei kritischen Sicherheitsbefunden mit Beleg.
+- AST-basierter Architektur-Check (`pruefstand.arch_check`): Prüfung verbotener Schichtenimporte mittels Python-`ast`.
+- Akzeptanzkriterien-Abdeckung (`pruefstand.spec_coverage`): Erkennung von Spezifikationskriterien in Testfunktionen und Kommentaren.
+- SKILL.md-Parser mit Token-Budgetierung (`pruefstand.skills_md`): Einlesen von Agenten-Skills mit schmalem Frontmatter und Budgetbegrenzung.
+- Deterministische Change-Dokumentation (`pruefstand.change_doc`): PR-Übersicht mit Markdown-Escaping und Mermaid-Abhängigkeitsdiff (`flowchart LR`).
+- Pilot-Nachweisprotokoll (`docs/superpowers/plans/2026-11-06-github-pipeline-integration-pilot.md`).
 - `factory-spec/v1` als Markdown: `pruefstand.spec` liest den Export aus SpecLab
   (YAML-Frontmatter, `## Ziel`, `## Nicht-Ziele`, `## Akzeptanzkriterien` mit
   `### AK-n` und Gegeben/Wenn/Dann). Die Erkennung erfolgt am Inhalt; JSON bleibt
