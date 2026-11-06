@@ -188,3 +188,50 @@ jobs:
           name: sbom-cyclonedx
           path: /tmp/sbom.json
           retention-days: 14
+
+  ai-review:
+    needs: [review]
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: ai-review
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.12'
+
+      - name: Extract base configuration
+        run: |
+          git show "origin/${{ github.base_ref }}:.pruefstand.toml" > /tmp/.pruefstand.toml || echo "# default config" > /tmp/.pruefstand.toml
+
+      - name: Generate PR unified diff
+        run: |
+          git diff "origin/${{ github.base_ref }}...HEAD" > /tmp/pr.diff
+
+      - name: Run Prüfstand AI Review with Model
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PYTHONPATH: src
+        run: |
+          python -m pruefstand.agent_cli \
+            --diff /tmp/pr.diff \
+            --project "${{ github.repository }}" \
+            --commit "${{ github.event.pull_request.head.sha }}" \
+            --title "${{ github.event.pull_request.title }}" \
+            --config /tmp/.pruefstand.toml \
+            --output /tmp/ai-review-summary.md \
+            review
+          cat /tmp/ai-review-summary.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload AI review artifact
+        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        with:
+          name: ai-review-summary
+          path: /tmp/ai-review-summary.md
+          retention-days: 14

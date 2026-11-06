@@ -199,9 +199,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 - Modify: `.github/workflows/pruefstand.yml` (Job `ai-review`, `environment: ai-review` mit Required Reviewers; nur `pull_request` innerhalb des Repos, nie Forks)
 - Test: `tests/test_github_workflow.py` (Erweiterung: Job hat `environment`; Bedingung schließt Forks aus)
 
-- [ ] **Step 1: Test** – Fork-Bedingung im `if:` vorhanden; kein Modellschlüssel außerhalb des Environments.
-- [ ] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
-- [ ] **Step 5: Commit** – `ci(ai): environment-gated model review`
+- [x] **Step 1: Test** – Fork-Bedingung im `if:` vorhanden; kein Modellschlüssel außerhalb des Environments.
+- [x] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
+- [x] **Step 5: Commit** – `ci(ai): environment-gated model review`
 
 ### Task 10: Eval-Baseline vor Aktivierung
 
