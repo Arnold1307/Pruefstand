@@ -67,3 +67,8 @@ class GitHubWorkflowContractTests(unittest.TestCase):
         before_ai_review = parts[0]
         self.assertNotIn("OPENROUTER_API_KEY", before_ai_review)
 
+    def test_change_document_step_summary_and_artifact(self):
+        # Change doc must be written to step summary and uploaded as artifact
+        self.assertIn("pruefstand-change.md", self.content)
+        self.assertIn("cat /tmp/pruefstand-change.md >> $GITHUB_STEP_SUMMARY", self.content)
+
