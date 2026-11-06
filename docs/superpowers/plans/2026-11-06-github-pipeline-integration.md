@@ -280,9 +280,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 - Modify: `.github/workflows/pruefstand.yml` (Spec-Pfad und `architecture.toml` aus Base-Branch)
 - Test: `tests/test_github_workflow.py` (Erweiterung)
 
-- [ ] **Step 1: Tests** – `SKILL.md`-Datei mit fehlendem Frontmatter wird abgelehnt; Frontmatter `name`/`description` wird gelesen; Gesamtgröße über `max_skills_tokens` wird gekürzt und gemeldet.
-- [ ] **Step 2–4:** Fehlschlag, Umsetzung (`src/pruefstand/skills_md.py`, Stdlib-Parser für das schmale Frontmatter), Grün.
-- [ ] **Step 5: Commit** – `ci(spec): spec, architecture and SKILL.md rules from base branch`
+- [x] **Step 1: Tests** – `SKILL.md`-Datei mit fehlendem Frontmatter wird abgelehnt; Frontmatter `name`/`description` wird gelesen; Gesamtgröße über `max_skills_tokens` wird gekürzt und gemeldet.
+- [x] **Step 2–4:** Fehlschlag, Umsetzung (`src/pruefstand/skills_md.py`, Stdlib-Parser für das schmale Frontmatter), Grün.
+- [x] **Step 5: Commit** – `ci(spec): spec, architecture and SKILL.md rules from base branch`
 
 ---
 

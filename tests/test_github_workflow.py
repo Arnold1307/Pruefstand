@@ -44,9 +44,10 @@ class GitHubWorkflowContractTests(unittest.TestCase):
         self.assertIn("'3.12'", self.content)
 
     def test_base_branch_configuration_isolation(self):
-        # Configuration must be read from the base branch, not unreviewed PR checkout (Review-Fokus 3)
+        # Configuration, spec and architecture must be read from the base branch, not unreviewed PR checkout (Review-Fokus 3)
         self.assertIn("git show", self.content)
         self.assertIn(".pruefstand.toml", self.content)
+        self.assertIn("architecture.toml", self.content)
 
     def test_artifact_retention_days_configured(self):
         self.assertIn("retention-days:", self.content)
