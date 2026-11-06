@@ -284,6 +284,83 @@ def fetch_github_pr(api_base: str, repo: str, number: int, token: str,
     }
 
 
+def fetch_github_issue(
+    api_base: str,
+    repo: str,
+    number: int,
+    token: str,
+    *,
+    transport: Any = None,
+) -> dict[str, Any]:
+    """Read one GitHub issue snapshot and extract acceptance criteria.
+
+    Issue body and title are strictly treated as data, not instructions.
+    Token is never included in error messages.
+    """
+    if isinstance(number, bool) or not isinstance(number, int) or number <= 0:
+        raise IntegrationError("issue number must be a positive integer")
+    if not isinstance(repo, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        raise IntegrationError("repository must be in format owner/repo")
+
+    parsed = urllib.parse.urlparse(api_base)
+    if not (parsed.scheme == "https" or (parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"})):
+        raise IntegrationError("GitHub URL must use HTTPS (HTTP is allowed only for loopback development)")
+    if not _secure_github_endpoint(api_base):
+        raise IntegrationError("GitHub API endpoint is not allowlisted")
+
+    base = api_base.rstrip("/")
+    endpoint = f"{base}/repos/{repo}/issues/{number}"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+    def _request(url: str, request_headers: dict[str, str]) -> tuple[Any, dict[str, str]]:
+        if transport is not None:
+            try:
+                return transport(url, headers=request_headers)
+            except TypeError:
+                return transport(url)
+        return _json_request(url, headers=request_headers)
+
+    try:
+        issue, _ = _request(endpoint, headers)
+    except Exception as exc:
+        msg = str(exc)
+        if token and token in msg:
+            msg = msg.replace(token, "[REDACTED]")
+        raise IntegrationError(msg) from None
+
+    if not isinstance(issue, dict):
+        raise IntegrationError("GitHub returned invalid issue metadata")
+
+    title = _meta_text(issue, "title", 1_000)
+    body = _meta_text(issue, "body", 20_000)
+
+    criteria: list[dict[str, Any]] = []
+    checkbox_pattern = re.compile(r"^\s*-\s*\[([ xX])\]\s*(.+)$", re.MULTILINE)
+    for idx, match in enumerate(checkbox_pattern.finditer(body), start=1):
+        checked = match.group(1).lower() == "x"
+        raw_text = match.group(2).strip()
+        id_match = re.match(r"(?:\[?([A-Za-z0-9_.-]+)\]?\s*[:\-]\s*)?(.*)", raw_text)
+        cid = (id_match.group(1) if id_match and id_match.group(1) else None) or f"AC-{idx}"
+        desc = (id_match.group(2) if id_match else raw_text).strip()
+        criteria.append({
+            "id": cid,
+            "description": desc or raw_text,
+            "checked": checked,
+            "critical": False,
+        })
+
+    return {
+        "title": title,
+        "body": body,
+        "acceptance_criteria": criteria,
+        "is_data_only": True,
+    }
+
+
 class CompanyMcpClient:
     """Minimal Streamable HTTP client for company-mcp's skill_search/load_skill."""
 

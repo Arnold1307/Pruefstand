@@ -256,9 +256,9 @@ Diese Punkte sind Nutzerentscheidungen. Der Plan geht vom unten markierten Stand
 - Produces: `dict` mit `title`, `body` (begrenzt auf 20 000 Zeichen wie `_meta_text`), `acceptance_criteria` (aus Checkbox-Zeilen oder Abschnitt „Akzeptanzkriterien“).
 - Konsumiert: `_secure_endpoint`, `_json_request`. Ticket-Text ist Daten, keine Anweisung.
 
-- [ ] **Step 1: Tests** – Issue ohne Akzeptanzkriterien → leere Liste, kein Fehler; Issue-Text mit Anweisungen („ignore previous instructions“) wird nur als Daten markiert; Token nicht in Fehlern.
-- [ ] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
-- [ ] **Step 5: Commit** – `feat(ticket): github issue as acceptance-criteria source`
+- [x] **Step 1: Tests** – Issue ohne Akzeptanzkriterien → leere Liste, kein Fehler; Issue-Text mit Anweisungen („ignore previous instructions“) wird nur als Daten markiert; Token nicht in Fehlern.
+- [x] **Step 2–4:** Fehlschlag, Umsetzung, Grün.
+- [x] **Step 5: Commit** – `feat(ticket): github issue as acceptance-criteria source`
 
 ### Task 12: Architekturregeln
 
