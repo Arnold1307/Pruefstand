@@ -72,3 +72,8 @@ class GitHubWorkflowContractTests(unittest.TestCase):
         self.assertIn("pruefstand-change.md", self.content)
         self.assertIn("cat /tmp/pruefstand-change.md >> $GITHUB_STEP_SUMMARY", self.content)
 
+    def test_doc_only_pull_requests_are_ignored_to_save_runner_minutes(self):
+        # Runner minute budget: PRs modifying only docs or markdown should not consume full CI budget
+        self.assertIn("paths-ignore:", self.content)
+        self.assertIn("docs/**", self.content)
+
