@@ -1,0 +1,88 @@
+name: 'Prüfstand Code Review & Security Gate'
+description: 'Sicherheits-Scans, statische Analyse, KI-Review und Akzeptanzkriterien-Abgleich für Pull Requests'
+author: 'Prüfstand Team'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  command:
+    description: 'Auszuführender Befehl: review, describe, improve, compliance oder scan'
+    required: false
+    default: 'review'
+  github-token:
+    description: 'GitHub-Token für Read-Only API-Zugriff (Standard: github.token)'
+    required: false
+    default: ${{ github.token }}
+  diff-file:
+    description: 'Pfad zu einer vorgefertigten Diff-Datei (optional)'
+    required: false
+    default: ''
+  config-path:
+    description: 'Pfad zur Konfigurationsdatei .pruefstand.toml (optional)'
+    required: false
+    default: ''
+  sarif-output:
+    description: 'Dateipfad für SARIF 2.1.0 Export'
+    required: false
+    default: 'pruefstand.sarif'
+  report-output:
+    description: 'Dateipfad für den strukturierten JSON-Bericht'
+    required: false
+    default: 'pruefstand-report.json'
+  change-doc-output:
+    description: 'Dateipfad für die Markdown-Change-Dokumentation'
+    required: false
+    default: 'pruefstand-change.md'
+  spec-path:
+    description: 'Pfad zur factory-spec/v1 JSON-Spezifikation (optional)'
+    required: false
+    default: ''
+  architecture-path:
+    description: 'Pfad zur architecture.toml Konfiguration (optional)'
+    required: false
+    default: ''
+  step-summary:
+    description: 'Ergebnisse in GitHub Step Summary schreiben (true/false)'
+    required: false
+    default: 'true'
+  fail-on-findings:
+    description: 'Workflow fehlschlagen lassen, wenn blockierende Sicherheitsbefunde vorliegen (true/false)'
+    required: false
+    default: 'false'
+
+outputs:
+  sarif-path:
+    description: 'Pfad zur generierten SARIF-Datei'
+    value: ${{ steps.run-pruefstand.outputs.sarif-path }}
+  report-path:
+    description: 'Pfad zum generierten JSON-Bericht'
+    value: ${{ steps.run-pruefstand.outputs.report-path }}
+  change-doc-path:
+    description: 'Pfad zur generierten Change-Dokumentation'
+    value: ${{ steps.run-pruefstand.outputs.change-doc-path }}
+  gate-passed:
+    description: 'Gibt an, ob das Security-Gate bestanden wurde (true/false)'
+    value: ${{ steps.run-pruefstand.outputs.gate-passed }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: 'Run Prüfstand Review & Security Gate'
+      id: run-pruefstand
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}/src
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_COMMAND: ${{ inputs.command }}
+        INPUT_DIFF_FILE: ${{ inputs.diff-file }}
+        INPUT_CONFIG_PATH: ${{ inputs.config-path }}
+        INPUT_SARIF_OUTPUT: ${{ inputs.sarif-output }}
+        INPUT_REPORT_OUTPUT: ${{ inputs.report-output }}
+        INPUT_CHANGE_DOC_OUTPUT: ${{ inputs.change-doc-output }}
+        INPUT_SPEC_PATH: ${{ inputs.spec-path }}
+        INPUT_ARCHITECTURE_PATH: ${{ inputs.architecture-path }}
+        INPUT_STEP_SUMMARY: ${{ inputs.step-summary }}
+        INPUT_FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings }}
+      run: |
+        python3 -m pruefstand.action_runner || python -m pruefstand.action_runner
