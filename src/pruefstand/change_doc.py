@@ -137,6 +137,11 @@ def render_change_doc(
     lines.append("## Test- und Akzeptanzkriterien-Abdeckung")
     lines.append("")
     if coverage:
+        lines.append(
+            "_Hinweis: „belegt“ kennzeichnet das Vorkommen der Kriterien-ID im Testcode "
+            "(Namens- und Textabgleich); dies ist kein semantischer Beweis für die inhaltliche Testabdeckung._"
+        )
+        lines.append("")
         lines.append("| Kriterium | Status | Beleg | Kritisch | Beschreibung |")
         lines.append("| :--- | :--- | :--- | :---: | :--- |")
         sorted_coverage = sorted(coverage, key=lambda c: c.ac_id)

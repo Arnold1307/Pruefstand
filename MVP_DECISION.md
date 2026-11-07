@@ -22,8 +22,8 @@ Dieses Dokument legt die verbindlichen Produkt-, Sicherheits- und Schnittstellen
 
 | Dimension | Im MVP-Scope (v0.3.0+) | Explizit AUSSERHALB des MVP-Scope |
 | :--- | :--- | :--- |
-| **Systemzugriff** | Genau **ein** GitLab-MR auf einen unveränderlichen Commit-Snapshot (`head_sha`). | Ganzes Repository indizieren, historische Branches scannen, Branch-übergreifendes Refactoring. |
-| **Berechtigungen** | **Strikt Read-only.** Nur Lesezugriff auf MR-Diffs via GitLab API (`JOB-TOKEN` oder Read-only Token). | Automatisches Schreiben von MR-Kommentaren, Schließen von MRs, automatischer Merge. |
+| **Systemzugriff** | Genau **ein** GitLab-MR oder GitHub-PR auf einen unveränderlichen Commit-Snapshot (`head_sha`). | Ganzes Repository indizieren, historische Branches scannen, Branch-übergreifendes Refactoring. |
+| **Berechtigungen** | **Strikt Read-only.** Nur Lesezugriff auf MR/PR-Diffs via GitLab API (`JOB-TOKEN` oder Read-only Token) bzw. GitHub API (`GITHUB_TOKEN` mit `contents: read`). | Automatisches Schreiben von MR/PR-Kommentaren, Schließen von MRs/PRs, automatischer Merge. |
 | **Aktion bei Befunden** | Bereitstellung eines validierten JSON-Berichtsartefakts und lokale Review-UI. CI-Ausnahme (D8): Secret- und SAST-Befunde mit Beleg lassen den GitHub-Job fehlschlagen. | Automatische Merge-Sperre durch das Produkt selbst (nur über den CI-Status) oder automatische Code-Fixes (Autofix). |
 | **Codeausführung** | Keine Ausführung von fremdem/ungetestetem Quellcode im Scanner. | Dynamische Code-Ausführung oder Sandbox-Tests von Einreichungen in Fork-Jobs. |
 | **Modellinteraktion** | Opt-in, standardmäßig deaktiviert. Übertragung wird bei Secret-Indikatoren hart blockiert. | Ungefilterte Übertragung von Diffs oder unbefugte Modellwahl ohne Quellcodefreigabe. |
@@ -86,10 +86,16 @@ Gemäß DSGVO, Betriebsvereinbarungen und Kunden-Governance gilt folgende Klassi
 - **GitLab-Zielversionen:**
   - GitLab Self-Managed: v16.11 LTS, v17.x, v18.x, v19.x.
   - Nutzung standardisierter GitLab v4 REST-APIs (`/merge_requests/{iid}` und `/diffs?unidiff=true`).
-- **Runner-Sicherheitsanforderungen:**
-  - Ephemere Container-Runner (z. B. GitLab Kubernetes Executor oder Docker-in-Docker mit Non-Root).
+- **GitHub-Zielumgebung:**
+  - GitHub Actions auf ephemeren `ubuntu-latest`-Runnern (oder äquivalente ephemere Runner).
+  - Nutzung der GitHub REST API (v3) für PR-Diffs mit strikter Head-SHA-Validierung.
+  - Konfigurations-Isolation: `.pruefstand.toml`, `architecture.toml` und `factory-spec.*` werden ausschließlich aus dem Zielzweig (`origin/${{ github.base_ref }}`) geladen, um Manipulationen durch PRs auszuschließen.
+- **Runner-Sicherheitsanforderungen (GitLab & GitHub):**
+  - Ephemere Container-/VM-Runner (z. B. GitLab Kubernetes Executor, Docker-in-Docker mit Non-Root oder GitHub-hosted Runner).
+  - Minimale Berechtigungen: `permissions: contents: read` (kein Schreibzugriff).
+  - Kein `pull_request_target`-Workflow: Fork-PRs laufen isoliert über `pull_request` ohne Secrets und ohne Modellpfad.
   - Keine Docker-Socket-Mounts (`/var/run/docker.sock`).
-  - Read-Only-Dateisystem mit TMPFS (`--read-only --tmpfs /tmp:rw,noexec,nosuid`).
+  - Read-Only-Dateisystem mit TMPFS bei lokaler/Container-Ausführung (`--read-only --tmpfs /tmp:rw,noexec,nosuid`).
   - Keine Netzwerkverbindung während des Diff-Scans (`--network none`).
   - Schutz von CI-Variablen: Keine Übergabe von Provider-Keys an Fork-Pipelines.
 
