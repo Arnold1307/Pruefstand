@@ -19,6 +19,8 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 - Sicherheit: Der Workflow hat keine Pfadfilter mehr. Vorher übersprangen Doku-only-PRs den gesamten Secret-Scan.
 - Pilotprotokoll korrigiert: Nur tatsächlich gelaufene Szenarien sind als Ergebnis ausgewiesen (`docs/superpowers/plans/2026-11-06-github-pipeline-integration-pilot.md`).
 - Architekturregeln kommen nur aus dem Base-Branch (`architecture.toml`). Die Beispieldatei fällt nicht mehr als Ersatz ein; Prüfstands eigene Regeln liegen jetzt in `architecture.toml` im Repo-Root.
+- Akzeptanzkriterien werden repo-weit gesucht (Tests des Checkouts). Ein Beleg in einem unveränderten Test steht als „bestehender Test, nicht im PR geändert“ im Bericht; Belege aus dem PR haben Vorrang.
+- Entscheidung D8 (`MVP_DECISION.md`): Die CI-Schranke blockiert bei Secret- und SAST-Befunden mit Beleg; Produkt-Merge-Sperre bleibt aus.
 - Produkt- und Spec-Analyse: `docs/PRODUKT-ANALYSE-2026-11.md`.
 - AST-basierter Architektur-Check (`pruefstand.arch_check`): Prüfung verbotener Schichtenimporte mittels Python-`ast`.
 - Akzeptanzkriterien-Abdeckung (`pruefstand.spec_coverage`): Erkennung von Spezifikationskriterien in Testfunktionen und Kommentaren.
