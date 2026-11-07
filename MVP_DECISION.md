@@ -24,7 +24,7 @@ Dieses Dokument legt die verbindlichen Produkt-, Sicherheits- und Schnittstellen
 | :--- | :--- | :--- |
 | **Systemzugriff** | Genau **ein** GitLab-MR auf einen unveränderlichen Commit-Snapshot (`head_sha`). | Ganzes Repository indizieren, historische Branches scannen, Branch-übergreifendes Refactoring. |
 | **Berechtigungen** | **Strikt Read-only.** Nur Lesezugriff auf MR-Diffs via GitLab API (`JOB-TOKEN` oder Read-only Token). | Automatisches Schreiben von MR-Kommentaren, Schließen von MRs, automatischer Merge. |
-| **Aktion bei Befunden** | Bereitstellung eines validierten JSON-Berichtsartefakts und lokale Review-UI. | Automatische Merge-Sperre (Blocking Gate) oder automatische Code-Fixes (Autofix). |
+| **Aktion bei Befunden** | Bereitstellung eines validierten JSON-Berichtsartefakts und lokale Review-UI. CI-Ausnahme (D8): Secret- und SAST-Befunde mit Beleg lassen den GitHub-Job fehlschlagen. | Automatische Merge-Sperre durch das Produkt selbst (nur über den CI-Status) oder automatische Code-Fixes (Autofix). |
 | **Codeausführung** | Keine Ausführung von fremdem/ungetestetem Quellcode im Scanner. | Dynamische Code-Ausführung oder Sandbox-Tests von Einreichungen in Fork-Jobs. |
 | **Modellinteraktion** | Opt-in, standardmäßig deaktiviert. Übertragung wird bei Secret-Indikatoren hart blockiert. | Ungefilterte Übertragung von Diffs oder unbefugte Modellwahl ohne Quellcodefreigabe. |
 
@@ -126,5 +126,7 @@ Zur Einbindung des Prüfstands in GitHub Actions wurden folgende Architektur- un
 | **D7** | **Anforderungs- & Ticket-Quelle** | Primär: `factory-spec/v1` (oder Speclab-Markdown) aus dem Base-Branch des Repositories; sekundär: GitHub-Issues (read-only) als Datenquelle für Akzeptanzkriterien. | Verhindert Self-Weakening durch PR-Zweige; Issue-Texte werden strikt als Daten behandelt und nicht als Anweisungen interpretiert. |
 
 ---
+
+| **D8** | **Blockierende CI-Schranke** | Sicherheitsbefunde mit Beleg (Gitleaks, Semgrep, Bandit mit hoher Schwere) lassen den Workflow fehlschlagen. Architektur-, Spec- und Modellbefunde sind informativ und blockieren nicht. Die Schranke wirkt nur über den CI-Status; Prüfstand selbst setzt keine Merge-Sperre. | Ohne Schranke wären die Scanner reine Berichte. Bekannte Ausnahmen stehen im Code mit Begründung (`# nosemgrep` mit Grund). Vorschlag vom 7. November 2026, vom Betreiber zur Umsetzung freigegeben. |
 
 Dieses Entscheidungsdokument ist für alle weiteren Implementierungsschritte in Backend, CI und Frontend bindend.

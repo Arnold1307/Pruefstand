@@ -3,9 +3,6 @@ name: pruefstand
 on:
   pull_request:
     branches: [ main ]
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
 
 permissions:
   contents: read
@@ -51,11 +48,19 @@ jobs:
       - name: Extract base configuration, spec and architecture rules
         run: |
           git show "origin/${{ github.base_ref }}:.pruefstand.toml" > /tmp/.pruefstand.toml || echo "# default config" > /tmp/.pruefstand.toml
-          git show "origin/${{ github.base_ref }}:architecture.toml" > /tmp/architecture.toml || git show "origin/${{ github.base_ref }}:examples/architecture.toml" > /tmp/architecture.toml || echo "# no arch rules" > /tmp/architecture.toml
-          if ! git show "origin/${{ github.base_ref }}:factory-spec.json" > /tmp/base-spec.json; then
-            rm -f /tmp/base-spec.json
-            echo "::notice::Kein factory-spec.json im Base-Branch; Anforderungsabgleich entfällt"
-          fi
+          # Architecture rules are per repository: only the base branch's architecture.toml counts.
+          # No fallback to another file; without it the architecture check has no rules to apply.
+          git show "origin/${{ github.base_ref }}:architecture.toml" > /tmp/architecture.toml || echo "# no arch rules" > /tmp/architecture.toml
+          # Spec from the base branch: SpecLab Markdown first (D7), then JSON. Never from the PR.
+          rm -f /tmp/base-spec
+          for candidate in factory-spec.md factory-spec.json; do
+            if git show "origin/${{ github.base_ref }}:$candidate" > /tmp/base-spec 2>/dev/null && [ -s /tmp/base-spec ]; then
+              echo "Spec aus Base-Branch: $candidate"
+              break
+            fi
+            rm -f /tmp/base-spec
+          done
+          [ -f /tmp/base-spec ] || echo "::notice::Kein factory-spec im Base-Branch; Anforderungsabgleich entfällt"
 
       - name: Generate PR unified diff
         run: |
@@ -106,46 +111,12 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -c "
-          from pathlib import Path
-          import json
-          from pruefstand.change_doc import render_change_doc
-          from pruefstand.spec_coverage import coverage
-          from pruefstand.spec import load_spec
-
-          diff_file = Path('/tmp/pr.diff')
-          scan_file = Path('/tmp/pruefstand-scan.json')
-          findings = []
-          if scan_file.is_file():
-              scan_data = json.loads(scan_file.read_text(encoding='utf-8'))
-              findings = scan_data.get('findings', [])
-
-          changed_files = []
-          if diff_file.is_file():
-              for line in diff_file.read_text(encoding='utf-8', errors='replace').splitlines():
-                  if line.startswith('+++ b/'):
-                      changed_files.append(line[6:])
-
-          cov = []
-          spec_file = Path('/tmp/base-spec.json')
-          if spec_file.is_file():
-              try:
-                  spec = load_spec(spec_file)
-                  cov = coverage(spec, changed_files)
-              except Exception as exc:
-                  # Not silent: the change document says the spec check did not run.
-                  print(f'::warning::Spec-Abgleich nicht ausgeführt: {type(exc).__name__}')
-
-          arch = json.loads(Path('/tmp/pruefstand-arch.json').read_text(encoding='utf-8'))
-          findings = findings + arch['findings']
-          before = {tuple(edge) for edge in arch['edges_before']}
-          after = {tuple(edge) for edge in arch['edges_after']}
-
-          diff_stats = {'files': changed_files, 'files_changed': len(changed_files),
-                        'unchecked': arch['unchecked']}
-          doc = render_change_doc(diff_stats, before, after, cov, findings)
-          Path('/tmp/pruefstand-change.md').write_text(doc, encoding='utf-8')
-          "
+          python -m pruefstand.change_cli \
+            --diff /tmp/pr.diff \
+            --scan /tmp/pruefstand-scan.json \
+            --arch /tmp/pruefstand-arch.json \
+            --spec /tmp/base-spec \
+            --output /tmp/pruefstand-change.md
           cat /tmp/pruefstand-change.md >> $GITHUB_STEP_SUMMARY
 
       - name: Upload review artifacts

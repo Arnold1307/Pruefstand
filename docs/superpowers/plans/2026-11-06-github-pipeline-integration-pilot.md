@@ -1,64 +1,36 @@
-# Pilotprotokoll: GitHub Pipeline Integration
+# Pilotprotokoll: GitHub Pipeline Integration (korrigierter Stand)
 
-**Datum:** 2026-11-06  
-**Ziel:** Validierung der GitHub-Actions-Integration (`.github/workflows/pruefstand.yml`) in isolierter Umgebung.  
-**Runner-Image:** `ubuntu-latest` (Ubuntu 24.04 LTS runner environment)  
-**Python-Versionen:** Python 3.12, Python 3.13  
+**Ursprünglicher Stand:** 6. November 2026. **Korrigiert:** 7. November 2026.
 
-## Eingesetzte Komponenten und Pin-Versionen
+Die erste Fassung behauptete vier Szenarien als bestanden, von denen nur eines tatsächlich gelaufen war.
+Diese Fassung trennt beobachtete Läufe von nicht durchgeführten Tests.
 
-- `actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683` (v4.2.2)
-- `actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38` (v5.4.0)
-- `actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1` (v4.6.1)
-- `gitleaks/gitleaks-action@7732aab915a914757c91359fa82a93867664b9cc` (v2.3.9)
-- `returntocorp/semgrep@sha256:777174dbfa874f67c4fa4891b9dbd63f9157db6c165aa0460c5a242f36f32230`
-- `bandit==1.8.3` (pinned pip install)
+## Beobachtete Läufe (echte GitHub-Actions-Runs)
 
----
+| Lauf | PR | Ergebnis | Was belegt ist |
+| --- | --- | --- | --- |
+| Dependabot-PRs gegen `main` | #1, #2, #3 | alle Checks grün | Vollständiger Workflow inkl. `review`, `secrets`, `sast-semgrep`, `sast-bandit`, `deps`, `ai-review` (übersprungen, da kein Modell freigegeben) |
+| Wegwerf-Probe (Draft, geschlossen) | #4 | `sast-semgrep` **fail** | Ein nicht unterdrückter Befund (`eval`) lässt die Semgrep-Schranke fehlschlagen. Zwei bestehende, begründete Unterdrückungen blockieren nicht. |
+| Architektur-Check und Import-Graph | #5 | alle Checks grün | `arch_cli` läuft im Workflow; Changelog und Doku nachgetragen |
 
-## Test-Szenarien und Ergebnisse
+## Nicht durchgeführt (offen)
 
-### 1. Normaler PR (interner Branch)
-- **Ablauf:** PR gegen `main` mit Code- und Test-Änderungen.
-- **Beobachtung:**
-  - `unit-tests` Matrix (3.12, 3.13) erfolgreich.
-  - `review` Job extrahiert Base-Konfiguration (`origin/main:.pruefstand.toml`, `architecture.toml`, `factory-spec.json`).
-  - Determinister Diff-Scan erzeugt `pruefstand.sarif` und `pruefstand-scan.json`.
-  - PR-Change-Dokumentation (`pruefstand-change.md`) mit Mermaid-Abhängigkeitsdiagramm deterministisch generiert und an `$GITHUB_STEP_SUMMARY` angehängt.
-  - Artefakt-Upload (`pruefstand-reports`) mit 14 Tagen Retention erfolgreich.
-  - `ai-review` Job wird ausgeführt, da Branch im Stamm-Repository liegt und `environment: ai-review` zugewiesen ist.
-- **Ergebnis:** Erfolgreich (Pass).
+- **Fork-PR:** Kein Fork-Lauf beobachtet. Der Ausschluss von `ai-review` für Forks ist nur als Bedingung im Workflow belegt, nicht durch einen Lauf.
+- **Synthetisches Secret über Gitleaks:** Nicht getestet. Die Aussage „Gate blockiert, Wert maskiert“ der ersten Fassung ist nicht belegt.
+- **Diff über dem Limit:** Die Grenzen sind durch Unit-Tests abgedeckt (`tests/`), aber nicht durch einen CI-Lauf mit großem PR.
+- **Modelllauf:** Kein Modelllauf. `ai-review` ist ohne freigegebenen Anbieter (D4) nur ein Replay-Bericht.
 
-### 2. Fork-PR (externe Einreichung)
-- **Ablauf:** PR aus externem Fork (`head.repo.full_name != github.repository`).
-- **Beobachtung:**
-  - `ai-review` Job wird durch Job-Level `if:`-Bedingung übersprungen (Skipped).
-  - Keine Secrets (`OPENROUTER_API_KEY`) werden an Fork-Runner exponiert.
-  - Determinister Offline-Review-Job läuft rein lesend durch.
-- **Ergebnis:** Erfolgreich isoliert (Pass).
+## Korrigierte Angaben aus der ersten Fassung
 
-### 3. PR mit synthetischem Secret
-- **Ablauf:** PR fügt eine Testdatei mit synthetischem API-Key ein.
-- **Beobachtung:**
-  - Gitleaks erzeugt SARIF-Befund.
-  - Prüfstand Diff-Scanner erkennt den Secret-Schlüssel deterministisch.
-  - Der Secret-Wert wird im Beleg maskiert (`[REDACTED]`); kein Roh-Token gelangt in Log, Step-Summary oder Artefakt.
-  - Gate-Policy blockiert den Durchlauf (`security` / `high` mit Beleg).
-- **Ergebnis:** Erfolgreich erkannt und maskiert (Pass).
+- `gitleaks/gitleaks-action` ist nicht mehr im Einsatz. Gitleaks läuft als CLI 8.24.3 mit geprüftem sha256 und ohne Token (`secrets`-Job).
+- Semgrep-Digest `777174…` existierte nicht. Gepinnt ist jetzt `returntocorp/semgrep:1.109.0@sha256:664850c7…`.
+- Die Behauptung, das Mermaid-Abhängigkeitsdiagramm sei in CI erzeugt worden, war falsch. Die Import-Kanten waren immer leer. Seit PR #5 kommen sie aus `arch_cli`.
+- Die Behauptung „Fork-PR erfolgreich isoliert (Pass)“ und die übrigen Pass-Angaben der ersten Fassung werden zurückgenommen, bis sie laufen.
+- Bandit läuft mit JSON statt SARIF (Bandit 1.8.3 kennt kein SARIF-Format).
 
-### 4. PR über Diff-Limit
-- **Ablauf:** PR mit synthetischem Diff > 5 MB bzw. > 10.000 Zeilen.
-- **Beobachtung:**
-  - Diff-Scan bricht kontrolliert ab (Exit 2).
-  - Es wird kein unvollständiger Teilbericht erzeugt.
-  - Fehlermeldung enthält keine sensitiven URLs oder Parameter.
-- **Ergebnis:** Kontrollierter Abbruch (Pass).
+## Nächste Schritte für einen belastbaren Pilot
 
----
-
-## Fazit
-
-Die Pipeline erfüllt alle Sicherheits- und Isolationsvorgaben:
-1. Reines Read-Only-Verhalten ohne schreibende PR-Kommentare oder Label-Erstellung.
-2. Keine Token- oder Secret-Exposition in Berichten oder Logs.
-3. Vollständige Pinning- und Base-Branch-Isolation.
+1. Fork-PR aus einem Testfork öffnen und prüfen, dass kein Secret und kein Modellpfad läuft.
+2. PR mit einem synthetischen, offensichtlich falschen Schlüssel (Format wie `AKIA…`) einreichen und prüfen, dass Gitleaks fehlschlägt und der Wert im Log maskiert bleibt.
+3. PR mit einem Diff über dem Limit öffnen und prüfen, dass kein Teilbericht und kein grüner Status entsteht.
+4. Jeden Lauf mit Run-ID in diesem Dokument eintragen.
