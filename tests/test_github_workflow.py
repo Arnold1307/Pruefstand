@@ -72,6 +72,13 @@ class GitHubWorkflowContractTests(unittest.TestCase):
         self.assertIn("pruefstand-change.md", self.content)
         self.assertIn("cat /tmp/pruefstand-change.md >> $GITHUB_STEP_SUMMARY", self.content)
 
+    def test_architecture_check_runs_and_feeds_change_document(self):
+        # Regression: the architecture check was a library only; the import graph was always empty.
+        self.assertIn("python -m pruefstand.arch_cli", self.content)
+        self.assertIn("git archive", self.content)
+        self.assertIn("/tmp/pruefstand-arch.json", self.content)
+        self.assertNotIn("render_change_doc(diff_stats, set(), set()", self.content)
+
     def test_doc_only_pull_requests_are_ignored_to_save_runner_minutes(self):
         # Runner minute budget: PRs modifying only docs or markdown should not consume full CI budget
         self.assertIn("paths-ignore:", self.content)
