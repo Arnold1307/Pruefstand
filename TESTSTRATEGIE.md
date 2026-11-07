@@ -18,7 +18,7 @@ Die Teststrategie stellt sicher, dass der Prüfstand als deterministisches, sich
        /            Vertragstests            \    Modell-Guard, Feedback-Schema)
       /---------------------------------------\
      /          Unit- & Schematests            \  (Diff-Scanner, Report-Validator,
-    /        (111 Tests, Python 3.12 / 3.15)     \  Frontend-Verträge, NoRedirect)
+    /        (300 Tests, Stand 7. November 2026)     \  Frontend-Verträge, NoRedirect)
    /---------------------------------------------\
 ```
 
