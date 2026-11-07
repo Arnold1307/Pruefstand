@@ -9,7 +9,9 @@ from __future__ import annotations
 import copy
 import json
 import re
-import xml.etree.ElementTree as ElementTree  # nosemgrep: python.lang.security.use-defused-xml.use-defused-xml -- DTD and entity declarations are refused below, before parsing; defusedxml is not an allowed dependency
+# Reason: DTD and entity declarations are refused in maven_components before parsing;
+# defusedxml would be a new dependency, which CLAUDE.md forbids.
+import xml.etree.ElementTree as ElementTree  # nosemgrep: python.lang.security.use-defused-xml.use-defused-xml
 
 
 _PLAIN_VERSION = re.compile(r"^\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?$")
