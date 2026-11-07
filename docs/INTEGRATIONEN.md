@@ -54,6 +54,7 @@ Das Repository enthält eine standardkonforme GitHub-Action-Definition (`action.
 - **Einsatz**: Kann von jedem GitHub-Projekt mit `uses: <owner>/pruefstand@v1` eingebunden werden.
 - **Marketplace-Veröffentlichung**: Durch Hinterlegung von `action.yml` erkennt GitHub das Repository als Action. Bei der Release-Erstellung kann die Checkbox „Publish this Action to the GitHub Marketplace“ aktiviert werden, woraufhin die Schaltfläche „View on Marketplace“ aktiv wird.
 - **Runner**: `src/pruefstand/action_runner.py` steuert Scan, SARIF-Erzeugung, Architekturcheck, Kriterienabgleich, Gate-Entscheidung und `$GITHUB_STEP_SUMMARY` deterministisch über die Python-Standardbibliothek.
+- **Architekturcheck im CI-Workflow**: Job `review` ruft `python -m pruefstand.arch_cli` auf. Basis sind die Regeln und der Base-Tree aus `git archive origin/<base>`; der PR-Stand ist der Checkout. Befunde sind informativ (keine Sicherheitskategorie, blockieren nicht). Der Lauf endet mit Exit 2, wenn Regeln oder Dateiliste nicht lesbar sind.
 
 ## Modellanbieter
 
