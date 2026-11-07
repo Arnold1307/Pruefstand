@@ -5,6 +5,15 @@
 Die erste Fassung behauptete vier Szenarien als bestanden, von denen nur eines tatsächlich gelaufen war.
 Diese Fassung trennt beobachtete Läufe von nicht durchgeführten Tests.
 
+## Aktuelle Pins (Stand 7. November 2026, nach Dependabot-Merges)
+
+- `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1)
+- `actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` (v7.1.0)
+- `actions/upload-artifact` (v7.0.2, siehe Workflow-Datei)
+- Gitleaks 8.24.3 als CLI mit geprüftem sha256; Semgrep `returntocorp/semgrep:1.109.0@sha256:664850c7…`
+
+Die Pins oben stammen aus der Zeit der Erstfassung und gelten nicht mehr. Maßgeblich ist die Workflow-Datei `.github/workflows/pruefstand.yml`.
+
 ## Beobachtete Läufe (echte GitHub-Actions-Runs)
 
 | Lauf | PR | Ergebnis | Was belegt ist |
