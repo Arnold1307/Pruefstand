@@ -16,7 +16,7 @@ GitLab-Merge-Requests. Er orientiert sich am Befehlsmodell von
 
 > Status: Technikprototyp. Die Adapter für GitLab, Modelle und Team-Kontext sind
 > implementiert und getestet, aber noch **nicht gegen Live-Dienste validiert**.
-> Kein Merge-Gate, keine Produktionsfreigabe. Details: [`ROADMAP.md`](ROADMAP.md).
+> Die Prüfung selbst ist kein Merge-Gate. Der CI-Workflow lässt den Job bei Secret- und SAST-Befunden mit Beleg fehlschlagen (Entscheidung D8 in [`MVP_DECISION.md`](MVP_DECISION.md)). Keine Produktionsfreigabe. Details: [`ROADMAP.md`](ROADMAP.md).
 
 ## Schnellstart
 
@@ -135,7 +135,7 @@ Modell-Schlüssel geben.
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m unittest discover -s tests -v   # 210 Tests, inkl. Frontend-Verträge
+python -m unittest discover -s tests -v   # 298 Tests, inkl. Frontend-Verträge
 python -m pruefstand.eval_cli
 ```
 

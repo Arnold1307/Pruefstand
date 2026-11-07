@@ -79,10 +79,24 @@ class GitHubWorkflowContractTests(unittest.TestCase):
         self.assertIn("/tmp/pruefstand-arch.json", self.content)
         self.assertNotIn("render_change_doc(diff_stats, set(), set()", self.content)
 
-    def test_doc_only_pull_requests_are_ignored_to_save_runner_minutes(self):
-        # Runner minute budget: PRs modifying only docs or markdown should not consume full CI budget
-        self.assertIn("paths-ignore:", self.content)
-        self.assertIn("docs/**", self.content)
+    def test_architecture_rules_come_only_from_the_base_branch(self):
+        # Regression: a fallback to examples/architecture.toml applied Prüfstand's own rules to other repositories.
+        self.assertNotIn("examples/architecture.toml", self.content)
+        self.assertIn('origin/${{ github.base_ref }}:architecture.toml', self.content)
+
+    def test_no_path_filter_so_secret_scan_covers_docs_and_markdown(self):
+        # Regression: paths-ignore on **.md skipped the secret scan for docs-only PRs,
+        # so a credential pasted into a README was never scanned.
+        self.assertNotIn("paths-ignore:", self.content)
+
+    def test_change_document_is_built_by_a_tested_module(self):
+        # Logic lives in pruefstand.change_cli (unit-tested), not in inline YAML Python.
+        self.assertIn("python -m pruefstand.change_cli", self.content)
+        self.assertNotIn("python -c \"", self.content)
+
+    def test_spec_is_read_from_base_branch_markdown_first(self):
+        self.assertIn("factory-spec.md factory-spec.json", self.content)
+        self.assertIn('origin/${{ github.base_ref }}:$candidate', self.content)
 
     def test_action_dogfood_job_present(self):
         # The workflow must dogfood the repository's own action via uses: ./
