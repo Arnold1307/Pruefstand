@@ -48,6 +48,11 @@ python -m pruefstand.agent_cli --source github --github-repo owner/repo --github
 - **Aktions-Pins**: Alle Aktionen sind über ihren vollständigen 40-Zeichen-Commit-SHA gepinnt.
 - **Pilot-Stand**: Vollständige Läufe auf echten PRs (Dependabot, Architektur-PR, Wegwerf-Probe) sind belegt; die blockierende Semgrep-Schranke wurde mit einem Fund geprüft. Fork-PR, synthetisches Secret über Gitleaks und Diff-Limit sind noch nicht gelaufen. Details: `docs/superpowers/plans/2026-11-06-github-pipeline-integration-pilot.md`.
 - **Schranken**: Sicherheitsbefunde mit Beleg lassen den Job fehlschlagen (Entscheidung D8 in `MVP_DECISION.md`). Architektur-, Spec- und Modellbefunde sind informativ.
+- **Keine Pfadfilter**: Der Workflow läuft für jeden PR gegen `main`, auch für reine Doku-Änderungen. Sonst würde der Secret-Scan Schlüssel in Markdown-Dateien übersehen.
+- **Architektur-Regeln**: nur `architecture.toml` aus dem Base-Branch. Fehlt die Datei, gibt es keine Regeln und der Bericht sagt das. Es gibt keinen Ersatz durch andere Dateien.
+- **Spec-Quelle**: `factory-spec.md` (SpecLab-Export) aus dem Base-Branch, sonst `factory-spec.json`. Fehlt beides, steht ein Hinweis im Bericht.
+- **Change-Dokument**: Der Schritt `pruefstand.change_cli` fasst Diff, Scan, Architektur und Spec-Abgleich zusammen. Nicht lesbare Pflichteingaben brechen den Lauf ab. Nicht geprüfte Dateien und fehlende Teilprüfungen stehen im Dokument.
+- **Akzeptanzkriterien-Belege**: Der Abgleich sucht in den geänderten Dateien und in allen Tests des Checkouts. Ein Beleg in einem unveränderten Test ist als solcher gekennzeichnet. „belegt“ heißt: Die ID kommt im Test vor, nicht dass der Test das Kriterium prüft.
 
 ### Wiederverwendbare GitHub Action (`action.yml` & Marketplace)
 
