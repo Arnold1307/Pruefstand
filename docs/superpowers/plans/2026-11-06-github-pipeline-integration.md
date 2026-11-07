@@ -1,5 +1,7 @@
 # Prüfstand in GitHub-Pipeline einbinden – Implementierungsplan
 
+> **Status (7. November 2026):** Die Umsetzung ist in PR #1–#7 nachvollziehbar (Workflow, Scanner, Architektur-CLI, Change-Dokument, Spec-Abgleich, Entscheidung D8). Nicht verdrahtet bzw. offen: Ticket-Quelle GitHub-Issues (Task 11a, nur Funktion), SKILL.md-Regeln (Task 13, nur Modul), Fork-PR- und Gitleaks-Pilot sowie Diff-Limit-Lauf (Task 18). Die Häkchen unten sind der Stand der Erstfassung und nicht neu geprüft; maßgeblich ist `docs/PRODUKT-ANALYSE-2026-11.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Prüfstand läuft als GitHub-Actions-Workflow auf Pull Requests und liefert Security-Scans, statische Analyse, KI-Review, automatische Change-Dokumentation mit Diagrammen sowie einen Abgleich von Akzeptanzkriterien und Architekturregeln gegen die Implementierung – read-only, mit Befunden als Artefakte und Step-Summary.

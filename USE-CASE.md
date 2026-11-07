@@ -21,7 +21,7 @@ Prüfstand prüft Merge Requests read-only. Die vollständigen Befehle, Konfigur
 
 ## Grenzen
 
-- Keine schreibenden Aktionen: keine Kommentare, Labels, Merge-Sperren oder Autofixes.
+- Keine schreibenden Aktionen: keine Kommentare, Labels, Merge-Sperren oder Autofixes. Die CI-Schranke für Sicherheitsbefunde mit Beleg (D8) ist kein Produkt-Merge-Gate.
 - Keine Übergabe an ACTOR oder die Skill-Plattform; die Verträge sind nicht vereinbart.
 - Befunde sind Hinweise für Menschen, keine Freigabe.
 - Die Präzision ist nicht belegt; die Evaluation umfasst 10 synthetische Fälle.
