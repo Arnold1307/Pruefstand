@@ -120,7 +120,7 @@ jobs:
           cat /tmp/pruefstand-change.md >> $GITHUB_STEP_SUMMARY
 
       - name: Upload review artifacts
-        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pruefstand-reports
           path: |
@@ -155,7 +155,7 @@ jobs:
             --log-opts "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
 
       - name: Upload gitleaks SARIF
-        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: gitleaks-sarif
@@ -175,7 +175,7 @@ jobs:
           # suppressed in code with a reason (manifest_inventory.py, handoff.py).
           semgrep scan --config p/security-audit --error --sarif --output /tmp/semgrep.sarif src/
       - name: Upload Semgrep SARIF
-        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: semgrep-sarif
@@ -200,7 +200,7 @@ jobs:
         run: |
           bandit -r src/ --severity-level high -f json -o /tmp/bandit.json
       - name: Upload Bandit JSON
-        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: bandit-json
@@ -238,7 +238,7 @@ jobs:
             echo "::notice ::Kein Lockfile gefunden: Abhängigkeiten nicht geprüft (Lockfile erforderlich für deterministischen OSV-Scan)"
           fi
       - name: Upload SBOM artifact
-        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-cyclonedx
           path: /tmp/sbom.json
@@ -285,7 +285,7 @@ jobs:
           cat /tmp/ai-review-summary.md >> $GITHUB_STEP_SUMMARY
 
       - name: Upload AI review artifact
-        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ai-review-summary
           path: /tmp/ai-review-summary.md
