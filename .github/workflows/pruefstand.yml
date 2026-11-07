@@ -52,11 +52,30 @@ jobs:
         run: |
           git show "origin/${{ github.base_ref }}:.pruefstand.toml" > /tmp/.pruefstand.toml || echo "# default config" > /tmp/.pruefstand.toml
           git show "origin/${{ github.base_ref }}:architecture.toml" > /tmp/architecture.toml || git show "origin/${{ github.base_ref }}:examples/architecture.toml" > /tmp/architecture.toml || echo "# no arch rules" > /tmp/architecture.toml
-          git show "origin/${{ github.base_ref }}:factory-spec.json" > /tmp/base-spec.json || echo "{}" > /tmp/base-spec.json
+          if ! git show "origin/${{ github.base_ref }}:factory-spec.json" > /tmp/base-spec.json; then
+            rm -f /tmp/base-spec.json
+            echo "::notice::Kein factory-spec.json im Base-Branch; Anforderungsabgleich entfällt"
+          fi
 
       - name: Generate PR unified diff
         run: |
           git diff "origin/${{ github.base_ref }}...HEAD" > /tmp/pr.diff
+
+      - name: Architecture check and import graph (base vs. PR)
+        env:
+          PYTHONPATH: src
+        run: |
+          # Base tree from the base branch only; the PR tree is the checkout. Findings are informative
+          # (not security); unreadable rules fail the job (exit 2) instead of passing silently.
+          mkdir -p /tmp/base-tree
+          git archive "origin/${{ github.base_ref }}" | tar -x -C /tmp/base-tree
+          git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/changed-files.txt
+          python -m pruefstand.arch_cli \
+            --rules /tmp/architecture.toml \
+            --base-root /tmp/base-tree \
+            --head-root . \
+            --files /tmp/changed-files.txt \
+            --output /tmp/pruefstand-arch.json
 
       - name: Run deterministic diff scan and export SARIF
         env:
@@ -113,11 +132,18 @@ jobs:
               try:
                   spec = load_spec(spec_file)
                   cov = coverage(spec, changed_files)
-              except Exception:
-                  pass
+              except Exception as exc:
+                  # Not silent: the change document says the spec check did not run.
+                  print(f'::warning::Spec-Abgleich nicht ausgeführt: {type(exc).__name__}')
 
-          diff_stats = {'files': changed_files, 'files_changed': len(changed_files)}
-          doc = render_change_doc(diff_stats, set(), set(), cov, findings)
+          arch = json.loads(Path('/tmp/pruefstand-arch.json').read_text(encoding='utf-8'))
+          findings = findings + arch['findings']
+          before = {tuple(edge) for edge in arch['edges_before']}
+          after = {tuple(edge) for edge in arch['edges_after']}
+
+          diff_stats = {'files': changed_files, 'files_changed': len(changed_files),
+                        'unchecked': arch['unchecked']}
+          doc = render_change_doc(diff_stats, before, after, cov, findings)
           Path('/tmp/pruefstand-change.md').write_text(doc, encoding='utf-8')
           "
           cat /tmp/pruefstand-change.md >> $GITHUB_STEP_SUMMARY

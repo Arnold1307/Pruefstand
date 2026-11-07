@@ -136,3 +136,66 @@ def check_architecture(
                         })
 
     return findings
+
+
+def module_name(rel_path: str) -> str:
+    """Map a repo-relative .py path to a dotted module name (src/ prefix and __init__ dropped)."""
+    parts = list(PurePosixPath(rel_path).with_suffix("").parts)
+    if parts and parts[0] == "src":
+        parts = parts[1:]
+    if parts and parts[-1] == "__init__":
+        parts = parts[:-1]
+    return ".".join(parts)
+
+
+def import_edges(
+    root: Path | str,
+    rel_paths: list[str],
+    package: str = "pruefstand",
+) -> tuple[set[tuple[str, str]], list[str]]:
+    """Return (edges, unchecked) for Python files under root.
+
+    Edges are (importer, imported) pairs whose imported module lies in ``package``.
+    Relative imports are resolved against the file's package. Files that do not
+    parse are returned in ``unchecked`` instead of being skipped silently.
+    """
+    base = Path(root)
+    edges: set[tuple[str, str]] = set()
+    unchecked: list[str] = []
+    for rel in rel_paths:
+        if not rel.endswith(".py"):
+            continue
+        path = base / rel
+        if not path.is_file():
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=rel)
+        except SyntaxError:
+            unchecked.append(rel)
+            continue
+
+        importer = module_name(rel)
+        is_package_init = PurePosixPath(rel).name == "__init__.py"
+        own_parts = importer.split(".") if is_package_init else importer.split(".")[:-1]
+
+        targets: list[str] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                targets.extend(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                if node.level:
+                    keep = len(own_parts) - (node.level - 1)
+                    if keep <= 0:
+                        continue
+                    anchor = own_parts[:keep] + ([node.module] if node.module else [])
+                    if node.module:
+                        targets.append(".".join(anchor))
+                    else:
+                        targets.extend(".".join(anchor + [alias.name]) for alias in node.names)
+                elif node.module:
+                    targets.append(node.module)
+
+        for target in targets:
+            if target == package or target.startswith(package + "."):
+                edges.add((importer, target))
+    return edges, unchecked

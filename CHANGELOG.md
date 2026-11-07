@@ -13,6 +13,7 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 - SARIF 2.1.0 Export (`pruefstand.sarif`): Konvertierung von Prüfstand-Befunden in standardisiertes SARIF 2.1.0.
 - Externe Befunde & Gitleaks Normalisierung (`pruefstand.external_findings`): Bereinigung und Secret-Maskierung von SARIF-Befunden externer Scanner.
 - Gate-Policy (`pruefstand.gate_policy`): Bewertung von Befunden und Blockieren bei kritischen Sicherheitsbefunden mit Beleg.
+- Architekturcheck im Workflow (`pruefstand.arch_cli`): prüft geänderte Dateien gegen `architecture.toml` aus dem Base-Branch und liefert Import-Kanten vor und nach dem PR. Die Change-Dokumentation zeigt damit das Abhängigkeits-Diagramm; zuvor blieb es leer. Nicht lesbare Regeln brechen den Lauf ab; nicht parsebare Dateien stehen als „nicht geprüft“ im Bericht.
 - AST-basierter Architektur-Check (`pruefstand.arch_check`): Prüfung verbotener Schichtenimporte mittels Python-`ast`.
 - Akzeptanzkriterien-Abdeckung (`pruefstand.spec_coverage`): Erkennung von Spezifikationskriterien in Testfunktionen und Kommentaren.
 - SKILL.md-Parser mit Token-Budgetierung (`pruefstand.skills_md`): Einlesen von Agenten-Skills mit schmalem Frontmatter und Budgetbegrenzung.
