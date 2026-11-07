@@ -21,6 +21,7 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 - Architekturregeln kommen nur aus dem Base-Branch (`architecture.toml`). Die Beispieldatei fällt nicht mehr als Ersatz ein; Prüfstands eigene Regeln liegen jetzt in `architecture.toml` im Repo-Root.
 - Akzeptanzkriterien werden repo-weit gesucht (Tests des Checkouts). Ein Beleg in einem unveränderten Test steht als „bestehender Test, nicht im PR geändert“ im Bericht; Belege aus dem PR haben Vorrang.
 - Entscheidung D8 (`MVP_DECISION.md`): Die CI-Schranke blockiert bei Secret- und SAST-Befunden mit Beleg; Produkt-Merge-Sperre bleibt aus.
+- Dokumentation auf den Stand vom 7. November 2026 gebracht: Testzahlen, Pilot-Aussagen, Merge-Gate-Aussagen und Status des Umsetzungsplans.
 - Produkt- und Spec-Analyse: `docs/PRODUKT-ANALYSE-2026-11.md`.
 - AST-basierter Architektur-Check (`pruefstand.arch_check`): Prüfung verbotener Schichtenimporte mittels Python-`ast`.
 - Akzeptanzkriterien-Abdeckung (`pruefstand.spec_coverage`): Erkennung von Spezifikationskriterien in Testfunktionen und Kommentaren.

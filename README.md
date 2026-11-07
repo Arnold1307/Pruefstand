@@ -53,9 +53,9 @@ Prüfstand kann als wiederverwendbare **GitHub Action** direkt in beliebigen Rep
     command: review                           # review, describe, improve, compliance oder scan
     github-token: ${{ secrets.GITHUB_TOKEN }} # Read-Only Token für API-Diffs
     sarif-output: pruefstand.sarif            # SARIF 2.1.0 Export für Code Scanning
-    change-doc-output: pruefstand-change.md   # Deterministische Change-Doku inkl. Mermaid
+    change-doc-output: pruefstand-change.md   # Deterministische Change-Doku inkl. Mermaid-Abhängigkeitsdiagramm
     step-summary: true                        # Befunde an $GITHUB_STEP_SUMMARY anhängen
-    fail-on-findings: false                   # Bei blockierenden Sicherheitsfunden fehlschlagen
+    fail-on-findings: false                   # Bei Sicherheitsbefunden mit Beleg fehlschlagen (Schranke D8)
 ```
 
 > **GitHub Marketplace:** Das Repository enthält alle Metadaten (`action.yml`, Branding mit `shield`/`blue`, definierte Ein- und Ausgänge). Beim Erstellen eines Release-Tags kann die Action mit einem Klick im **GitHub Marketplace** veröffentlicht werden („View on Marketplace“).
@@ -135,7 +135,7 @@ Modell-Schlüssel geben.
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m unittest discover -s tests -v   # 298 Tests, inkl. Frontend-Verträge
+python -m unittest discover -s tests -v   # 300 Tests, inkl. Frontend-Verträge
 python -m pruefstand.eval_cli
 ```
 
