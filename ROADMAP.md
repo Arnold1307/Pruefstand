@@ -17,7 +17,7 @@ Der Stand eignet sich als **Technikprototyp und Bericht-Demo**, aber noch nicht 
 - **Regression-Scorer:** Prüft erwartete Befunde auch gegen den Dateipfad; Heuristik erkennt Credential-Namen mit Präfixen wie `payment_token`.
 - **Regressionsdatensatz-Vertrag:** Schema, Validator und Vorlage sind synchronisiert (`dataset_version`, `label_policy_version`, Lizenz-/Transformationsprovenienz und 2-Reviewer-Regel).
 - **Review-Oberfläche (`web/`):** Markiert Demo-Daten („Fiktive Beispieldaten“), grenzt Datenschutz ein, sortiert nach Schweregrad, filtert nach Kategorie/Schweregrad, durchsucht Text/Datei/IDs und exportiert Feedback lokal; CLI-Validator prüft und normalisiert das Feedback nach `schema/review-feedback.schema.json`.
-- **Test-Status:** 269 Unit- und Vertragstests laufen lokal grün (Stand 6. November 2026, inkl. Markdown-Spec-Tests, GitHub-Workflow- und Action-Vertragstests). PEP 517 Build-System (`pyproject.toml`) und wiederverwendbare GitHub Action (`action.yml`) mit Composite-Runner und Marketplace-Branding sind vollständig implementiert; das synthetische Smoke-Eval besteht mit 10/10 Fällen.
+- **Test-Status:** 300 Unit- und Vertragstests laufen lokal grün (Stand 7. November 2026, inkl. Markdown-Spec-Tests, GitHub-Workflow- und Action-Vertragstests). PEP 517 Build-System (`pyproject.toml`) und wiederverwendbare GitHub Action (`action.yml`) mit Composite-Runner und Marketplace-Branding sind vollständig implementiert; das synthetische Smoke-Eval besteht mit 10/10 Fällen.
 
 | Dimension | Reifegrad | Begründung |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Der Stand eignet sich als **Technikprototyp und Bericht-Demo**, aber noch nicht 
 | **Verständlichkeit** | Gut für Demo | Zentrale Begriffe deutsch, Unsicherheit („keine kalibrierte Wahrscheinlichkeit“) transparent; Diff-Kontext und Quellennachweis je Befund noch offen. |
 | **Backend** | Prototyp / CLIs | Agenten-CLI nach PR-Agent-Modell, lokale Python-CLIs, GitHub Action Runner und optionale Integrationsadapter; kein Webdienst, keine Datenbank, keine Benutzerverwaltung. |
 | **Workflow** | Manuell / CI-Artefakt | CI scannt Diff und legt JSON- sowie Review-/Describe-Markdown ab; GitHub Action unterstützt SARIF 2.1.0 und `$GITHUB_STEP_SUMMARY`; Handoff und Regelvorschläge vorbereitet, aber noch nicht live verbunden. |
-| **Tests** | 269 Tests (Python 3.12 / 3.15) | Unit-, Komponenten- und Transport-Vertragstests sind solide; Browserinteraktion, Live-GitLab-Pipeline, Live-Modellpfad und echte Regressionseval fehlen (Modellpfad nur mit simulierten und aufgezeichneten Antworten getestet). |
+| **Tests** | 300 Tests (Python 3.12 / 3.13 in der GitHub-CI, 3.12 / 3.15 im GitLab-CI) | Unit-, Komponenten- und Transport-Vertragstests sind solide; Browserinteraktion, Live-GitLab-Pipeline, Live-Modellpfad und echte Regressionseval fehlen (Modellpfad nur mit simulierten und aufgezeichneten Antworten getestet). |
 | **Eval-Daten** | Synthetisch (10 Fälle) | Bisher nur Heuristik-Smoke-Tests; keine unabhängig gelabelten Realdaten für Fehler, Tests oder Architektur. |
 
 ## Zielworkflow
@@ -48,7 +48,7 @@ flowchart LR
 
 ## Produktentscheidungen
 
-1. **MVP-Grenze:** Genau ein GitLab-MR-Review für einen unveränderlichen Commit-Snapshot. Read-only, kein Autofix, keine automatische Merge-Sperre, keine ungeprüft veröffentlichten Kommentare und kein permanenter Repo-Index.
+1. **MVP-Grenze:** Genau ein GitLab-MR-Review für einen unveränderlichen Commit-Snapshot. Read-only, kein Autofix, keine Merge-Sperre des Produkts (die CI-Schranke für Sicherheitsbefunde gilt nach D8 für den GitHub-Workflow), keine ungeprüft veröffentlichten Kommentare und kein permanenter Repo-Index.
 2. **Belegbare Befunde:** Jeder kritische Befund verlangt eine verifizierbare Zeile und einen Beleg (Scanner-/Testnachweis); ein reiner Modelltext gilt nicht als Beweis.
 3. **Souveränität & Sicherheit:** Read-only als Standard. Modellaufrufe erfordern getrennte Source- und Provider-Freigaben. Fork-Pipelines erhalten keine Modellschlüssel oder Schreibzugriffe.
 4. **Keine unüberprüften Anweisungen:** Diff, Tickets und Wiki-Seiten sind reine Daten. Modellantworten validiert ein striktes JSON-Schema; sie dürfen keine Berechtigungen erweitern.

@@ -46,7 +46,8 @@ python -m pruefstand.agent_cli --source github --github-repo owner/repo --github
 - **Konfigurations-Isolation**: `.pruefstand.toml` wird aus dem Zielzweig (`origin/${{ github.base_ref }}`) geladen, um Manipulationen durch nicht autorisierte PRs auszuschließen.
 - **Artefakte**: Determinister Diff-Scan erzeugt SARIF 2.1.0 (`pruefstand.sarif`) und JSON (`pruefstand-scan.json`). Der Review-Bericht wird in `$GITHUB_STEP_SUMMARY` geschrieben und als Artefakt mit 14 Tagen Retention gespeichert.
 - **Aktions-Pins**: Alle Aktionen sind über ihren vollständigen 40-Zeichen-Commit-SHA gepinnt.
-- **Pilot-Ergebnis**: Erfolgreich validiert in isolierter Testumgebung; saubere Diff-Verarbeitung, deterministische Secret-Erkennung und korrekter Export von SARIF-Befunden ohne Tokenlecks.
+- **Pilot-Stand**: Vollständige Läufe auf echten PRs (Dependabot, Architektur-PR, Wegwerf-Probe) sind belegt; die blockierende Semgrep-Schranke wurde mit einem Fund geprüft. Fork-PR, synthetisches Secret über Gitleaks und Diff-Limit sind noch nicht gelaufen. Details: `docs/superpowers/plans/2026-11-06-github-pipeline-integration-pilot.md`.
+- **Schranken**: Sicherheitsbefunde mit Beleg lassen den Job fehlschlagen (Entscheidung D8 in `MVP_DECISION.md`). Architektur-, Spec- und Modellbefunde sind informativ.
 
 ### Wiederverwendbare GitHub Action (`action.yml` & Marketplace)
 
