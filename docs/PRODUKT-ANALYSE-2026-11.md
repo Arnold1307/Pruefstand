@@ -32,10 +32,10 @@ Sortiert nach Gewicht. Behoben sind die Punkte mit „behoben“.
 
 | # | Widerspruch | Dokumente | Empfehlung |
 | --- | --- | --- | --- |
-| W1 | MVP schließt eine „automatische Merge-Sperre“ aus; die CI blockiert aber bereits bei Secrets und Semgrep. README sagt „Kein Merge-Gate“. | `MVP_DECISION.md` §2, `README.md` Status | Entscheidung dokumentieren: CI-Gate für Sicherheitsbefunde ja, Merge-Sperre im Produkt bleibt aus, oder umgekehrt. |
+| W1 | MVP schloss eine „automatische Merge-Sperre“ aus; die CI blockiert bei Secrets und Semgrep. | `MVP_DECISION.md` §2, D8 | **behoben**: D8 legt die CI-Schranke fest, Produkt-Merge-Sperre bleibt aus. |
 | W2 | MVP §2: „genau **ein** GitLab-MR“. D1 (GitHub) ist entschieden, aber die MVP-Grenzen wurden nicht angepasst. | `MVP_DECISION.md` §2 und §8 | Plattformzeile um GitHub erweitern. |
 | W3 | MVP §6 verlangt `--network none`, Read-only-Dateisystem und Ephemeral-Runner. Für den GitHub-Workflow ist das nicht belegt. | `MVP_DECISION.md` §6 | Entweder Runner-Anforderungen für GitHub ergänzen oder als Abweichung begründen. |
-| W4 | USECASES: „Merge-Sperren nicht im Umfang“ – gilt weiterhin, widerspricht aber dem CI-Verhalten (W1). | `docs/USECASES.md` | Mit W1 zusammen auflösen. |
+| W4 | USECASES: „Merge-Sperren nicht im Umfang“. | `docs/USECASES.md` | **behoben** (mit D8 präzisiert). |
 | W5 | Testzahlen in CLAUDE.md und README (210) stimmen nicht mit dem Stand überein. | `CLAUDE.md`, `README.md` | **behoben** (298); künftig nicht hart verdrahten. |
 | W6 | ROADMAP P0 „Bewertbare Regressionsevaluation“ ist offen; MVP §7 verlangt Präzision ≥ 80 % (Wilson 95 %). Es gibt nur 10 synthetische Fälle. Die Schwelle ist nicht gemessen. | `ROADMAP.md`, `MVP_DECISION.md` §7 | Bis zur Messung keine Präzisions-Aussage nach außen. |
 
