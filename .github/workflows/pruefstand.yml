@@ -48,7 +48,9 @@ jobs:
       - name: Extract base configuration, spec and architecture rules
         run: |
           git show "origin/${{ github.base_ref }}:.pruefstand.toml" > /tmp/.pruefstand.toml || echo "# default config" > /tmp/.pruefstand.toml
-          git show "origin/${{ github.base_ref }}:architecture.toml" > /tmp/architecture.toml || git show "origin/${{ github.base_ref }}:examples/architecture.toml" > /tmp/architecture.toml || echo "# no arch rules" > /tmp/architecture.toml
+          # Architecture rules are per repository: only the base branch's architecture.toml counts.
+          # No fallback to another file; without it the architecture check has no rules to apply.
+          git show "origin/${{ github.base_ref }}:architecture.toml" > /tmp/architecture.toml || echo "# no arch rules" > /tmp/architecture.toml
           # Spec from the base branch: SpecLab Markdown first (D7), then JSON. Never from the PR.
           rm -f /tmp/base-spec
           for candidate in factory-spec.md factory-spec.json; do

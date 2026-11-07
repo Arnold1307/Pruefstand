@@ -79,6 +79,11 @@ class GitHubWorkflowContractTests(unittest.TestCase):
         self.assertIn("/tmp/pruefstand-arch.json", self.content)
         self.assertNotIn("render_change_doc(diff_stats, set(), set()", self.content)
 
+    def test_architecture_rules_come_only_from_the_base_branch(self):
+        # Regression: a fallback to examples/architecture.toml applied Prüfstand's own rules to other repositories.
+        self.assertNotIn("examples/architecture.toml", self.content)
+        self.assertIn('origin/${{ github.base_ref }}:architecture.toml', self.content)
+
     def test_no_path_filter_so_secret_scan_covers_docs_and_markdown(self):
         # Regression: paths-ignore on **.md skipped the secret scan for docs-only PRs,
         # so a credential pasted into a README was never scanned.

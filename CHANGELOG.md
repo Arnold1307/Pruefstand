@@ -18,6 +18,7 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 - Spec-Abgleich in CI liest `factory-spec.md` (SpecLab-Export, D7) vor `factory-spec.json` aus dem Base-Branch.
 - Sicherheit: Der Workflow hat keine Pfadfilter mehr. Vorher übersprangen Doku-only-PRs den gesamten Secret-Scan.
 - Pilotprotokoll korrigiert: Nur tatsächlich gelaufene Szenarien sind als Ergebnis ausgewiesen (`docs/superpowers/plans/2026-11-06-github-pipeline-integration-pilot.md`).
+- Architekturregeln kommen nur aus dem Base-Branch (`architecture.toml`). Die Beispieldatei fällt nicht mehr als Ersatz ein; Prüfstands eigene Regeln liegen jetzt in `architecture.toml` im Repo-Root.
 - Produkt- und Spec-Analyse: `docs/PRODUKT-ANALYSE-2026-11.md`.
 - AST-basierter Architektur-Check (`pruefstand.arch_check`): Prüfung verbotener Schichtenimporte mittels Python-`ast`.
 - Akzeptanzkriterien-Abdeckung (`pruefstand.spec_coverage`): Erkennung von Spezifikationskriterien in Testfunktionen und Kommentaren.

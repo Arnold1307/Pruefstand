@@ -26,7 +26,7 @@ Sortiert nach Gewicht. Behoben sind die Punkte mit „behoben“.
 | S1 | Doku-only-PRs (`**.md`, `docs/**`) übersprangen den **gesamten** Workflow, also auch den Secret-Scan. Ein Schlüssel in einem README wäre nie geprüft worden. | `pruefstand.yml`, `paths-ignore` | **behoben** (PR fix/ci-scope-and-spec) |
 | S2 | Semgrep und Bandit prüfen nur `src/`. `tests/`, `scripts/`, `action.yml` und Workflows bleiben ungeprüft. Ein Secret in einem Testskript wird vom SAST-Teil nicht gesehen; der Gitleaks-Lauf deckt das nur über die Commit-Range ab. | `pruefstand.yml`, Semgrep und Bandit-Befehle | offen |
 | S3 | Das Pilotprotokoll behauptete vier bestandene Szenarien, von denen drei nie liefen (Fork, Secret, Diff-Limit). Das ist ein Vertrauensschaden, wenn es jemand liest. | `docs/superpowers/plans/…-pilot.md` | **behoben** (Protokoll ersetzt) |
-| S4 | Architekturregeln fallen im Workflow auf `examples/architecture.toml` zurück. In Kundenrepos greift dann nichts, im eigenen Repo greift ein Beispiel. Das ist implizit. | `pruefstand.yml`, Schritt „Extract base configuration“ | offen: explizite Konfiguration |
+| S4 | Architekturregeln fielen im Workflow auf `examples/architecture.toml` zurück. In Kundenrepos galten dann Prüfstand-eigene Regeln. | `pruefstand.yml`, Schritt „Extract base configuration“ | **behoben**: nur `architecture.toml` aus dem Base-Branch; eigene Regeln liegen im Repo-Root |
 
 ### 3.2 Widersprüche zwischen den Dokumenten
 
