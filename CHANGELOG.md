@@ -14,6 +14,11 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 - Externe Befunde & Gitleaks Normalisierung (`pruefstand.external_findings`): Bereinigung und Secret-Maskierung von SARIF-Befunden externer Scanner.
 - Gate-Policy (`pruefstand.gate_policy`): Bewertung von Befunden und Blockieren bei kritischen Sicherheitsbefunden mit Beleg.
 - Architekturcheck im Workflow (`pruefstand.arch_cli`): prüft geänderte Dateien gegen `architecture.toml` aus dem Base-Branch und liefert Import-Kanten vor und nach dem PR. Die Change-Dokumentation zeigt damit das Abhängigkeits-Diagramm; zuvor blieb es leer. Nicht lesbare Regeln brechen den Lauf ab; nicht parsebare Dateien stehen als „nicht geprüft“ im Bericht.
+- Change-Dokument als getestetes Modul (`pruefstand.change_cli`) statt Inline-Python im Workflow. Zeigt echte Zeilenzahlen (+/-) und die Hinweise, wenn Architektur- oder Spec-Abgleich nicht laufen.
+- Spec-Abgleich in CI liest `factory-spec.md` (SpecLab-Export, D7) vor `factory-spec.json` aus dem Base-Branch.
+- Sicherheit: Der Workflow hat keine Pfadfilter mehr. Vorher übersprangen Doku-only-PRs den gesamten Secret-Scan.
+- Pilotprotokoll korrigiert: Nur tatsächlich gelaufene Szenarien sind als Ergebnis ausgewiesen (`docs/superpowers/plans/2026-11-06-github-pipeline-integration-pilot.md`).
+- Produkt- und Spec-Analyse: `docs/PRODUKT-ANALYSE-2026-11.md`.
 - AST-basierter Architektur-Check (`pruefstand.arch_check`): Prüfung verbotener Schichtenimporte mittels Python-`ast`.
 - Akzeptanzkriterien-Abdeckung (`pruefstand.spec_coverage`): Erkennung von Spezifikationskriterien in Testfunktionen und Kommentaren.
 - SKILL.md-Parser mit Token-Budgetierung (`pruefstand.skills_md`): Einlesen von Agenten-Skills mit schmalem Frontmatter und Budgetbegrenzung.
