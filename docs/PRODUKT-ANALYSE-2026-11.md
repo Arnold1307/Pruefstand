@@ -30,13 +30,13 @@ Sortiert nach Gewicht. Behoben sind die Punkte mit „behoben“.
 
 ### 3.2 Widersprüche zwischen den Dokumenten
 
-| # | Widerspruch | Dokumente | Empfehlung |
+| # | Widerspruch | Dokumente | Empfehlung / Status |
 | --- | --- | --- | --- |
 | W1 | MVP schloss eine „automatische Merge-Sperre“ aus; die CI blockiert bei Secrets und Semgrep. | `MVP_DECISION.md` §2, D8 | **behoben**: D8 legt die CI-Schranke fest, Produkt-Merge-Sperre bleibt aus. |
-| W2 | MVP §2: „genau **ein** GitLab-MR“. D1 (GitHub) ist entschieden, aber die MVP-Grenzen wurden nicht angepasst. | `MVP_DECISION.md` §2 und §8 | Plattformzeile um GitHub erweitern. |
-| W3 | MVP §6 verlangt `--network none`, Read-only-Dateisystem und Ephemeral-Runner. Für den GitHub-Workflow ist das nicht belegt. | `MVP_DECISION.md` §6 | Entweder Runner-Anforderungen für GitHub ergänzen oder als Abweichung begründen. |
+| W2 | MVP §2: „genau **ein** GitLab-MR“. D1 (GitHub) ist entschieden, aber die MVP-Grenzen wurden nicht angepasst. | `MVP_DECISION.md` §2 und §8 | **behoben**: Plattformzeile um GitHub erweitert. |
+| W3 | MVP §6 verlangt `--network none`, Read-only-Dateisystem und Ephemeral-Runner. Für den GitHub-Workflow ist das nicht belegt. | `MVP_DECISION.md` §6 | **behoben**: Runner-Anforderungen für GitHub Actions und GitLab präzisiert. |
 | W4 | USECASES: „Merge-Sperren nicht im Umfang“. | `docs/USECASES.md` | **behoben** (mit D8 präzisiert). |
-| W5 | Testzahlen in CLAUDE.md und README (210) stimmen nicht mit dem Stand überein. | `CLAUDE.md`, `README.md` | **behoben** (298); künftig nicht hart verdrahten. |
+| W5 | Testzahlen in CLAUDE.md und README (210) stimmen nicht mit dem Stand überein. | `CLAUDE.md`, `README.md` | **behoben** (300); künftig nicht hart verdrahten. |
 | W6 | ROADMAP P0 „Bewertbare Regressionsevaluation“ ist offen; MVP §7 verlangt Präzision ≥ 80 % (Wilson 95 %). Es gibt nur 10 synthetische Fälle. Die Schwelle ist nicht gemessen. | `ROADMAP.md`, `MVP_DECISION.md` §7 | Bis zur Messung keine Präzisions-Aussage nach außen. |
 
 ### 3.3 Spec-Verarbeitung
@@ -45,9 +45,9 @@ Sortiert nach Gewicht. Behoben sind die Punkte mit „behoben“.
 | --- | --- | --- | --- |
 | P1 | CI las nur `factory-spec.json`. D7 nennt aber den SpecLab-Markdown-Export als primäre Quelle. | Der Hauptfall (SpecLab) wurde in CI nie geprüft. | **behoben**: `.md` zuerst, dann `.json` |
 | P2 | Spec-Abgleich in CI verschluckte jeden Fehler (`except Exception: pass`). | Ein defekter Spec erschien als „alles in Ordnung“. | **behoben**: Hinweis im Bericht und Warnung im Log |
-| P3 | `coverage()` prüft nur **geänderte** Testdateien. Ein Kriterium, dessen Test seit Monaten unverändert existiert, erscheint als „nicht belegt“. Das ist ein falsch-negatives Signal. | Bericht zeigt „0/1 belegt“ für ein gedecktes Kriterium. | offen: Entscheidung nötig (Repo-weit suchen, Beleg mit Herkunft ausweisen) |
+| P3 | `coverage()` prüft nur **geänderte** Testdateien. Ein Kriterium, dessen Test seit Monaten unverändert existiert, erschien als „nicht belegt“. Das ist ein falsch-negatives Signal. | Bericht zeigt „0/1 belegt“ für ein gedecktes Kriterium. | **behoben**: Repo-weite Suche in `tests/`, Herkunftskennzeichnung („im PR geändert“ vs. „bestehender Test“) |
 | P4 | Das Markdown-Format hat kein `critical`-Feld. Alle Kriterien gelten als nicht kritisch. In CI blockiert damit nie ein Spec-Verstoß. | Der Spec-Abgleich hat keine Konsequenz. | offen: `critical` oder Gate-Regel für Kriterien festlegen |
-| P5 | Name-Matching (`AC-1` im Testnamen) ist kein Beweis. Das steht im Plan, aber nicht in der Berichtsüberschrift. | Überhöhte Erwartung bei Kunden. | offen: Berichtstext präzisieren |
+| P5 | Name-Matching (`AC-1` im Testnamen) ist kein Beweis. Das steht im Plan, aber nicht in der Berichtsüberschrift. | Überhöhte Erwartung bei Kunden. | **behoben**: Erläuterungshinweis zum Namens-/Textabgleich in Berichtsabschnitt aufgenommen |
 | P6 | D7 nennt GitHub-Issues als zweite Quelle. `fetch_github_issue` existiert, wird aber nirgends aufgerufen. SKILL.md-Regeln (Task 13) ebenfalls nicht. | Plan-Abnahme wirkt vollständiger als der Stand. | offen |
 
 ### 3.4 Architektur und Code

@@ -6,6 +6,8 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 ## [Unreleased]
 
 ### Added
+- MVP-Vertragsangleichung (`MVP_DECISION.md`): Systemzugriff um GitHub-PRs (§2) und Runner-Sicherheitsanforderungen für GitHub Actions (§6) erweitert.
+- Berichts-Präzisierung (`pruefstand.change_doc`): Hinweis im Change-Dokument ergänzt, dass „belegt“ ein Namens- und Textabgleich im Testcode ist und keinen semantischen Beweis darstellt.
 - Wiederverwendbare GitHub Action & Marketplace Integration (`action.yml`, `pruefstand.action_runner`): Composite Action mit Branding (`shield`, `blue`), Ein-/Ausgängen, automatischer Step Summary, SARIF-Export und CLI-Einstiegspunkt `pruefstand-action`.
 - GitHub CI/CD Pipeline (`.github/workflows/pruefstand.yml`): Read-Only PR Review, Concurrency-Abbruch, Pfadfilter für Doku-PRs, SARIF 2.1.0- und Change-Dokument-Artefakte.
 - GitHub Provider (`pruefstand.integrations.GitHubProvider`): rein lesender Abruf von PRs und Diffs über die GitHub-REST-API mit Head-SHA-Validierung und Secret-Scrubbing.
