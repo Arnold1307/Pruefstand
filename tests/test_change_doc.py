@@ -48,6 +48,7 @@ class ChangeDocTests(unittest.TestCase):
         self.assertIn("## Zusammenfassung", doc1)
         self.assertIn("## Geänderte Komponenten", doc1)
         self.assertIn("## Test- und Akzeptanzkriterien-Abdeckung", doc1)
+        self.assertIn("Namens- und Textabgleich", doc1)
         self.assertIn("## Befunde", doc1)
         self.assertIn("AC-1", doc1)
         self.assertIn("sec-no-hardcoded-secret", doc1)
