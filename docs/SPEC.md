@@ -105,6 +105,18 @@ Parsen abgelehnt.
 Die Angabe „erfüllt“ kommt vom Modell und ist keine Beweisführung. Befunde
 brauchen weiterhin eine Zeile im Diff als Beleg.
 
+### Akzeptanzkriterien-Abgleich im CI-Workflow
+
+| Aspekt | Verhalten |
+| --- | --- |
+| Quelle | `factory-spec.md` oder `factory-spec.json` aus dem Base-Branch, nie aus dem PR |
+| Suche | geänderte Dateien zuerst, danach alle Tests des Checkouts (`tests/`) |
+| Beleg | Datei und Zeile, mit Kennzeichnung „im PR geändert“ oder „bestehender Test, nicht im PR geändert“ |
+| Bedeutung von „belegt“ | Die ID (z. B. `AK-1`) kommt im Test vor. Das ist ein Namens- und Textabgleich, kein Beweis, dass der Test das Kriterium prüft. |
+| Blockierung | keine. Im Markdown-Format gibt es kein `critical`-Feld; im JSON-Format kann `critical` gesetzt sein, aber auch dort blockiert der Workflow nicht. |
+| Fehler in der Spec | Hinweis im Änderungsbericht und Warnung im Log, kein stiller Durchlauf |
+
+
 ## Prüfen vor dem Review
 
 ```powershell
