@@ -16,7 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -91,7 +91,33 @@ def load_arch(path: Path | None, inputs: ChangeInputs) -> None:
     inputs.unchecked = [str(item) for item in data.get("unchecked", [])]
 
 
-def load_coverage(spec_path: Path | None, changed_files: list[str], inputs: ChangeInputs) -> list[CoverageRow]:
+def repo_test_files(tests_dir: Path) -> list[str]:
+    """All Python test files of the checkout, as relative posix paths (sorted for determinism)."""
+    if not tests_dir.is_dir():
+        return []
+    return sorted(path.as_posix() for path in tests_dir.rglob("*.py"))
+
+
+def mark_origin(rows: list[CoverageRow], changed_files: list[str]) -> list[CoverageRow]:
+    """Tell a reader whether the evidence sits in a file this PR touched or in existing tests."""
+    changed = set(changed_files)
+    marked: list[CoverageRow] = []
+    for row in rows:
+        if row.evidence is None:
+            marked.append(row)
+            continue
+        path = row.evidence.rsplit(":", 1)[0]
+        origin = "im PR geändert" if path in changed else "bestehender Test, nicht im PR geändert"
+        marked.append(replace(row, evidence=f"{row.evidence} ({origin})"))
+    return marked
+
+
+def load_coverage(
+    spec_path: Path | None,
+    changed_files: list[str],
+    test_files: list[str],
+    inputs: ChangeInputs,
+) -> list[CoverageRow]:
     if spec_path is None or not spec_path.is_file():
         inputs.notes.append("Anforderungsabgleich nicht ausgeführt: kein Spec im Base-Branch.")
         return []
@@ -102,7 +128,9 @@ def load_coverage(spec_path: Path | None, changed_files: list[str], inputs: Chan
         inputs.notes.append(f"Anforderungsabgleich nicht ausgeführt: Spec ungültig ({type(exc).__name__}).")
         print(f"warning: spec check skipped: {type(exc).__name__}", file=sys.stderr)
         return []
-    return coverage(spec, changed_files)
+    # Changed files first, so evidence from the PR is preferred over existing tests.
+    candidates = list(changed_files) + [f for f in test_files if f not in set(changed_files)]
+    return mark_origin(coverage(spec, candidates), changed_files)
 
 
 def build_document(inputs: ChangeInputs, coverage_rows: list[CoverageRow]) -> str:
@@ -134,6 +162,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scan", type=Path, help="scan JSON with a 'findings' list")
     parser.add_argument("--arch", type=Path, help="output of pruefstand.arch_cli")
     parser.add_argument("--spec", type=Path, help="base-branch spec (Markdown or JSON)")
+    parser.add_argument("--tests-dir", type=Path, default=Path("tests"),
+                        help="test directory searched for acceptance-criteria evidence")
     args = parser.parse_args(argv)
 
     try:
@@ -142,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
         inputs = ChangeInputs(changed_files=files, additions=additions, deletions=deletions)
         inputs.findings.extend(load_scan_findings(args.scan))
         load_arch(args.arch, inputs)
-        coverage_rows = load_coverage(args.spec, files, inputs)
+        coverage_rows = load_coverage(args.spec, files, repo_test_files(args.tests_dir), inputs)
     except (OSError, UnicodeError) as exc:
         print(f"diff unreadable: {type(exc).__name__}", file=sys.stderr)
         return 2

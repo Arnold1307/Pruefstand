@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -96,6 +97,27 @@ class ChangeCliTests(unittest.TestCase):
         text = self.output.read_text(encoding="utf-8")
         self.assertIn("**Akzeptanzkriterien:**", text)
         self.assertNotIn("Anforderungsabgleich nicht ausgeführt", text)
+
+    def test_criterion_covered_only_by_an_untouched_test_is_belegt_and_marked(self):
+        # Regression: coverage looked only at changed files, so untouched tests showed as "nicht belegt".
+        spec = self.dir / "base-spec.md"
+        spec.write_text(_SPEC, encoding="utf-8")
+        tests = self.dir / "tests"
+        tests.mkdir()
+        (tests / "test_old.py").write_text("def test_AK_1_duplicate_returns_409():\n    pass\n", encoding="utf-8")
+        previous = Path.cwd()
+        try:
+            os.chdir(self.dir)
+            self.assertEqual(
+                main(["--diff", str(self.diff), "--output", str(self.output), "--spec", str(spec),
+                      "--tests-dir", "tests"]),
+                0,
+            )
+        finally:
+            os.chdir(previous)
+        text = self.output.read_text(encoding="utf-8")
+        self.assertIn("✅ belegt", text)
+        self.assertIn("bestehender Test, nicht im PR geändert", text)
 
     def test_invalid_spec_is_a_visible_note_not_a_silent_pass(self):
         spec = self.dir / "base-spec.md"

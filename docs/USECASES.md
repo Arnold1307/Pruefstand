@@ -146,7 +146,7 @@ Erfolg, 2 bei ungültiger Eingabe oder Konfiguration.
 
 ## Nicht im Umfang von 1.0
 
-- Schreibende Aktionen (Kommentare, Labels, Merge-Sperren, Autofix).
+- Schreibende Aktionen (Kommentare, Labels, Autofix). Die CI-Schranke für Sicherheitsbefunde (D8) ist kein Produkt-Merge-Gate.
 - Diff-Ansicht mit Sprung zu einem Befund in der Review-Oberfläche (P1 im `ROADMAP.md`).
 - Übergabe an ACTOR oder die Skill-Plattform (Verträge fehlen).
 - Belegte Präzision und Recall; die Evaluation umfasst derzeit 10 synthetische Fälle.
