@@ -1,10 +1,10 @@
 # factory-spec/v1 – Vertrag für Prüfstand
 
-Prüfstand akzeptiert zwei Kodierungen desselben Vertrags:
+Prüfstand akzeptiert zwei Kodierungen desselben Vertrags. Parser und Schemas liegen im Paket `sdlc-contracts`:
 
 1. **Markdown-Export aus SpecLab** (Normalfall, gleiches Format wie `FactorySpecMarkdownRenderer`
    und `StructuralFactorySpecValidator` in SpecLab). Erkennung: die Datei beginnt mit `---`.
-2. **JSON** (unten), für handgeschriebene Specs.
+2. **JSON** (unten), **veraltet**: `parse_spec` meldet eine `DeprecationWarning`. Bitte den Markdown-Export verwenden.
 
 ## Markdown-Format
 
@@ -52,9 +52,9 @@ Doppelte Zahlungen mit gleichem Idempotenz-Schlüssel verhindern.
 
 Das Markdown kennt kein `critical`-Feld: alle Kriterien gelten als nicht kritisch.
 `ref` ist die Ticket-ID. Die Prüfung ist eine Teilmenge der SpecLab-Strukturprüfung;
-Prüfstand verlangt weder `## Hintergrund` noch die Reihenfolge der Abschnitte.
+Prüfstand verlangt weder `## Hintergrund` noch die Reihenfolge der Abschnitte. Die Prüfsumme (`checksum`) ist Pflicht, und nur `state: approved` wird akzeptiert (`NOT_APPROVED`). Fehlermeldungen beginnen mit dem Fehlercode aus Spec A-5.
 
-## JSON-Format
+## JSON-Format (veraltet)
 
 Prüfstand liest Spezifikationen im Format `factory-spec/v1` (aus SpecLab/Pontix)
 als **Review-Maßstab**. Die Spec beschreibt, was der Code leisten soll; ohne sie
@@ -113,7 +113,7 @@ brauchen weiterhin eine Zeile im Diff als Beleg.
 | Suche | geänderte Dateien zuerst, danach alle Tests des Checkouts (`tests/`) |
 | Beleg | Datei und Zeile, mit Kennzeichnung „im PR geändert“ oder „bestehender Test, nicht im PR geändert“ |
 | Bedeutung von „belegt“ | Die ID (z. B. `AK-1`) kommt im Test vor. Das ist ein Namens- und Textabgleich, kein Beweis, dass der Test das Kriterium prüft. |
-| Blockierung | keine. Im Markdown-Format gibt es kein `critical`-Feld; im JSON-Format kann `critical` gesetzt sein, aber auch dort blockiert der Workflow nicht. |
+| Blockierung | keine. Im Markdown-Format steht `critical` als Zeile `- **Kritisch** ja` im Kriterium; im JSON-Format kann `critical` gesetzt sein, aber auch dort blockiert der Workflow nicht. |
 | Fehler in der Spec | Hinweis im Änderungsbericht und Warnung im Log, kein stiller Durchlauf |
 
 

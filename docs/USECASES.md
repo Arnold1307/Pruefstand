@@ -126,7 +126,7 @@ weil der Empfänger und sein Schreibvertrag noch nicht vereinbart sind.
 python -m pruefstand.feedback_cli feedback.json
 ```
 
-**Ergebnis:** Der Export wird gegen `schema/review-feedback.schema.json` geprüft; auf stdout
+**Ergebnis:** Der Export wird gegen `sdlc-contracts/schemas/review-feedback.schema.json` geprüft; auf stdout
 steht das normalisierte JSON. Es gibt keine Übertragung.
 
 ---

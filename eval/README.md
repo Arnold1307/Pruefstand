@@ -4,7 +4,7 @@ The current `manifest.json` and ten `.diff` fixtures are a synthetic smoke corpu
 
 ## Collection protocol
 
-1. Freeze the review task: changed lines only; categories and severities from `schema/report.schema.json`; state what counts as actionable and when to abstain for missing context.
+1. Freeze the review task: changed lines only; categories and severities from `sdlc-contracts/schemas/report.schema.json`; state what counts as actionable and when to abstain for missing context.
 2. Collect 30–50 candidate changes from sources with documented redistribution rights. Prefer varied repositories, languages, bug classes, refactorings, and clean changes. Exclude customer/private code unless specific written authorization covers evaluation, storage, reviewers, and retention.
 3. Replace all real credentials with synthetic canaries before storing a case. Remove personal data and unnecessary source context. Record source/license and transformation provenance.
 4. Have two reviewers independently label each candidate without seeing scanner/model output. A third reviewer adjudicates disagreements. Cases without an adjudicated label are provisional and excluded from the holdout set.
