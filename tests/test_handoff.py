@@ -1,3 +1,4 @@
+import importlib.resources
 import io
 import json
 import os
@@ -306,7 +307,7 @@ class HandoffResilienceTests(unittest.TestCase):
         self.assertNotEqual(first["handoff_id"], other_task["handoff_id"])
 
     def test_schema_keeps_strict_delivery_contract(self):
-        schema_path = Path(__file__).resolve().parents[1] / "schema" / "agent-handoff.schema.json"
+        schema_path = importlib.resources.files("sdlc_contracts") / "schemas" / "agent-handoff.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         self.assertIs(schema["additionalProperties"], False)
         self.assertNotIn("handoff_id", schema["required"])

@@ -16,7 +16,7 @@ Der Stand eignet sich als **Technikprototyp und Bericht-Demo**, aber noch nicht 
 - **MCP- & Skill-Platform-Clients:** Strikte HTTPS-Erzwingung, saubere MCP-Fehlerbehandlung (JSON-RPC `error` und Tool `isError`).
 - **Regression-Scorer:** Prüft erwartete Befunde auch gegen den Dateipfad; Heuristik erkennt Credential-Namen mit Präfixen wie `payment_token`.
 - **Regressionsdatensatz-Vertrag:** Schema, Validator und Vorlage sind synchronisiert (`dataset_version`, `label_policy_version`, Lizenz-/Transformationsprovenienz und 2-Reviewer-Regel).
-- **Review-Oberfläche (`web/`):** Markiert Demo-Daten („Fiktive Beispieldaten“), grenzt Datenschutz ein, sortiert nach Schweregrad, filtert nach Kategorie/Schweregrad, durchsucht Text/Datei/IDs und exportiert Feedback lokal; CLI-Validator prüft und normalisiert das Feedback nach `schema/review-feedback.schema.json`.
+- **Review-Oberfläche (`web/`):** Markiert Demo-Daten („Fiktive Beispieldaten“), grenzt Datenschutz ein, sortiert nach Schweregrad, filtert nach Kategorie/Schweregrad, durchsucht Text/Datei/IDs und exportiert Feedback lokal; CLI-Validator prüft und normalisiert das Feedback nach `sdlc-contracts/schemas/review-feedback.schema.json`.
 - **Test-Status:** 300 Unit- und Vertragstests laufen lokal grün (Stand 7. November 2026, inkl. Markdown-Spec-Tests, GitHub-Workflow- und Action-Vertragstests). PEP 517 Build-System (`pyproject.toml`) und wiederverwendbare GitHub Action (`action.yml`) mit Composite-Runner und Marketplace-Branding sind vollständig implementiert; das synthetische Smoke-Eval besteht mit 10/10 Fällen.
 
 | Dimension | Reifegrad | Begründung |

@@ -32,7 +32,7 @@ Dieses Dokument legt die verbindlichen Produkt-, Sicherheits- und Schnittstellen
 
 ## 3. Review-Kategorien & Ausschlussfälle
 
-### Unterstützte Kategorien (`schema/report.schema.json`)
+### Unterstützte Kategorien (`sdlc-contracts/schemas/report.schema.json`)
 - `security`: Harte Sicherheitsbefunde (z. B. private Schlüssel, API-Tokens, Passwort-Zuweisungen).
 - `bug`: Logische Fehler, Null-Pointer-Gefahren, Ressourcen-Leaks.
 - `test`: Fehlende oder unzureichende Testabdeckung für geänderte Logik.

@@ -7,7 +7,7 @@ name = "pruefstand-prototype"
 version = "1.0.0"
 description = "Read-only prototype for diff scanning and structured review integrations"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["sdlc-contracts>=1.0,<2"]
 
 [project.scripts]
 pruefstand = "pruefstand.cli:main"

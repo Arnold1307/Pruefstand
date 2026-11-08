@@ -1,3 +1,4 @@
+import importlib.resources
 import json
 import unittest
 from pathlib import Path
@@ -8,11 +9,17 @@ from pruefstand.report import CATEGORIES, SEVERITIES, STATUSES, validate_report
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def package_schema(name: str) -> dict:
+    """Schemas are owned by sdlc-contracts and shipped inside the package."""
+    text = (importlib.resources.files("sdlc_contracts") / "schemas" / name).read_text(encoding="utf-8")
+    return json.loads(text)
+
+
 class JsonSchemaContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.schema = json.loads((ROOT / "schema" / "report.schema.json").read_text(encoding="utf-8"))
-        cls.feedback_schema = json.loads((ROOT / "schema" / "review-feedback.schema.json").read_text(encoding="utf-8"))
+        cls.schema = package_schema("report.schema.json")
+        cls.feedback_schema = package_schema("review-feedback.schema.json")
         cls.sample = json.loads((ROOT / "examples" / "sample-report.json").read_text(encoding="utf-8"))
 
     def test_top_level_schema_is_strict_version_two(self):

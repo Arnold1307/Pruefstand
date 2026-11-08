@@ -9,9 +9,9 @@ Read-only-Version 1.0.0 einer KI-Prüfpipeline für Merge Requests nach dem Befe
 - `pr_processing.py` (Diff-Parser, `__new hunk__`-Format, Kompression), `git_providers.py` (nur lesend: GitLab, Diff-Datei, lokales Git mit gehärteten Aufrufen), `ai_handler.py` (OpenAI-kompatibel inkl. OpenRouter, `--record`/`--replay`), `markdown.py`
 - `diff_scan.py` (Secret-Heuristiken), `report.py` (Berichtsvalidierung), `integrations.py` (GitLab-, Skill-Platform-, company-mcp-, OpenWiki-Adapter, v0.3-Prüfweg), weitere CLIs
 - `spec.py`, `spec_cli.py` – factory-spec/v1 als Review-Maßstab (`--spec`, `pruefstand-spec check`); Vertrag in `docs/SPEC.md`
-- `schema/report.schema.json` – Berichtsvertrag, Schema-Version 2 (`rule_id` Pflicht, `evidence` immer String)
+- `sdlc-contracts/schemas/report.schema.json` – Berichtsvertrag, Schema-Version 2 (`rule_id` Pflicht, `evidence` immer String)
 - `eval/cases/` – 10 synthetische Smoke-Fälle; `eval/regression/` – Format, Runner (`--engine agent`) und Scorer; `examples/` – Beispielbericht, Konfiguration, Checkliste, Smoke-Diffs
-- `security/` – Security-/Compliance-Evidenzprozess; `schema/agent-handoff.schema.json` – vorbereiteter Agenten-Rückkanal
+- `security/` – Security-/Compliance-Evidenzprozess; `sdlc-contracts/schemas/agent-handoff.schema.json` – vorbereiteter Agenten-Rückkanal
 - `web/` – statische Review-Oberfläche ohne Netzwerkzugriff; `scripts/` – Hilfsskripte (OpenRouter-Smoke-Test)
 - `tests/` – unittest, inkl. statischer Frontend-Verträge; Modellpfad mit `FakeHandler`, nie mit Netzwerk
 

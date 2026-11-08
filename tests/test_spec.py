@@ -3,6 +3,7 @@ import io
 import json
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 
 from pruefstand.agent import run_command
@@ -57,7 +58,19 @@ def _mr(diff: str = DIFF) -> MergeRequest:
     return MergeRequest(project="core/pay", commit_sha="abc1234def", diff=diff)
 
 
-class ParseSpecTests(unittest.TestCase):
+class JsonSpecTestCase(unittest.TestCase):
+    """The JSON encoding is deprecated (parse_spec warns). These tests exercise that path on purpose,
+    so DeprecationWarning is allowed here only, for the duration of each test."""
+
+    def setUp(self):
+        super().setUp()
+        catcher = warnings.catch_warnings()
+        catcher.__enter__()
+        self.addCleanup(catcher.__exit__, None, None, None)
+        warnings.simplefilter("ignore", DeprecationWarning)
+
+
+class ParseSpecTests(JsonSpecTestCase):
     def test_valid_spec_is_parsed(self):
         spec = parse_spec(valid_spec())
         self.assertEqual(spec.ticket_id, "PAY-12")
@@ -127,8 +140,9 @@ class ParseSpecTests(unittest.TestCase):
             parse_spec(["not", "an", "object"])
 
 
-class LoadSpecTests(unittest.TestCase):
+class LoadSpecTests(JsonSpecTestCase):
     def setUp(self):
+        super().setUp()
         self._tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self._tmp.name)
 
@@ -159,7 +173,7 @@ class LoadSpecTests(unittest.TestCase):
         self.assertEqual(info["context_rules"], 1)
 
 
-class ContextItemTests(unittest.TestCase):
+class ContextItemTests(JsonSpecTestCase):
     def test_context_item_lists_criteria_as_data(self):
         item = spec_context_item(parse_spec(valid_spec()))
         self.assertEqual(item["source"], f"{SPEC_VERSION} PAY-12")
@@ -167,8 +181,9 @@ class ContextItemTests(unittest.TestCase):
         self.assertIn("security/no-credential-leakage", item["text"])
 
 
-class ReviewWithSpecTests(unittest.TestCase):
+class ReviewWithSpecTests(JsonSpecTestCase):
     def setUp(self):
+        super().setUp()
         self.settings = load_settings()
         self.spec = parse_spec(valid_spec())
 
@@ -201,8 +216,9 @@ class ReviewWithSpecTests(unittest.TestCase):
         self.assertNotIn("abcdefghijklmnop", result.markdown)
 
 
-class AgentCliSpecTests(unittest.TestCase):
+class AgentCliSpecTests(JsonSpecTestCase):
     def setUp(self):
+        super().setUp()
         self._tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self._tmp.name)
         self.diff = self.dir / "change.diff"
