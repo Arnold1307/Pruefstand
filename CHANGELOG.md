@@ -39,6 +39,17 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 ### Fixed
 - Die Markdown-Spec aus SpecLab wurde bisher abgelehnt, weil nur JSON gelesen wurde.
 
+
+### Changed
+- **Breaking:** factory-spec-Markdown wird im Paket `sdlc-contracts` geprüft (`factory_spec.parse(...).require_approved()`). Pipeline meldet die Fehlercodes des Parsers (z. B. `MISSING_CHECKSUM`, `CHECKSUM_MISMATCH`, `INCOMPLETE_CRITERION`). Eine fehlende Prüfsumme wird nicht mehr akzeptiert, Entwürfe werden mit `NOT_APPROVED` abgelehnt, und `- **Kritisch** ja` setzt `critical`.
+- Die Kriterienbeschreibung lautet jetzt `Gegeben …; wenn …; dann …`.
+- Die Schemas `report`, `agent-handoff` und `review-feedback` werden aus `sdlc-contracts/schemas/` gelesen.
+
+### Deprecated
+- factory-spec als JSON (`parse_spec`, `docs/SPEC.md`): meldet eine `DeprecationWarning`; das Format bleibt ein Jahr lesbar.
+
+### Removed
+- Verzeichnis `schema/` (die Schemas liegen im Paket `sdlc-contracts`).
 ## [1.0.0] – 2026-11-05
 
 Erste stabile Version des read-only Prototyps. Die Berichtsschnittstelle

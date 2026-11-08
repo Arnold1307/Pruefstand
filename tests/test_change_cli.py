@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from sdlc_contracts.checksum import digest_of_body
+
 from pruefstand.change_cli import main, parse_diff
 
 _DIFF = """\
@@ -22,14 +24,7 @@ diff --git a/src/pruefstand/gone.py b/src/pruefstand/gone.py
 -old = 1
 """
 
-_SPEC = """\
----
-format: factory-spec/v1
-ref: 'PAY-1'
-title: 'Test'
-version: 1
-state: approved
----
+_BODY = """\
 
 ## Ziel
 
@@ -43,6 +38,17 @@ Ein Ziel.
 - **Wenn** er erneut kommt
 - **Dann** antwortet der Dienst mit 409
 """
+
+_SPEC = f"""\
+---
+format: factory-spec/v1
+ref: 'PAY-1'
+title: 'Test'
+version: 1
+state: approved
+checksum: {digest_of_body(_BODY)}
+---
+{_BODY}"""
 
 
 class ParseDiffTests(unittest.TestCase):

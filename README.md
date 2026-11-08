@@ -157,7 +157,7 @@ src/pruefstand/
   ai_handler.py              OpenAI-kompatibler Client, Record/Replay
   diff_scan.py, report.py    Secret-Heuristik, Berichtsvertrag v2
   integrations.py            GitLab-, Skill-Platform-, company-mcp-, OpenWiki-Adapter
-schema/                      JSON-Verträge (Bericht, Handoff, Feedback)
+sdlc-contracts/schemas/     JSON-Verträge (Bericht, Handoff, Feedback), Geschwisterrepo
 eval/                        Smoke-Eval und Regressionseval-Format
 examples/                    Beispielbericht, Konfiguration, Checkliste, Smoke-Diffs
 security/                    Threat-Model-Vorlagen, Evidenzregister

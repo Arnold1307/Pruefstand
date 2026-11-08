@@ -139,7 +139,7 @@ ist eine administrative Vertrauensgrenze und ersetzt keine Netzsegmentierung.
 ## Rückkanal und Feedback
 
 - `python -m pruefstand.handoff_cli bericht.json --output handoff.json` verpackt
-  einen Bericht im Vertrag `schema/agent-handoff.schema.json`
+  einen Bericht im Vertrag `sdlc-contracts/schemas/agent-handoff.schema.json`
   (menschlicher Review erforderlich). Für ACTOR/Flightdeck gibt es noch keinen
   geprüften Empfängervertrag; das Artefakt wird nicht zugestellt.
   Ist `--deliver-url`, `--actor-url` oder `PRUEFSTAND_ACTOR_URL` gesetzt und
@@ -165,6 +165,6 @@ Dead-Letter-Datei entsteht nur bei Status `dead_letter`.
   in mehreren Projekten auftreten – nur als Entwurf, keine Veröffentlichung.
 - Die Review-Oberfläche exportiert menschliche Entscheidungen;
   `python -m pruefstand.feedback_cli feedback.json` prüft den Export gegen
-  `schema/review-feedback.schema.json`, ohne ihn zu übertragen.
+  `sdlc-contracts/schemas/review-feedback.schema.json`, ohne ihn zu übertragen.
 
 Bedrohungen und Kontrollen: [`THREAT_MODEL.md`](../THREAT_MODEL.md).

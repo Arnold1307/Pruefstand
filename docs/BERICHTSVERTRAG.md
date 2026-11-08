@@ -2,7 +2,7 @@
 
 Alle Prüfwege – `scan_cli`, `integrated_cli`, `agent_cli review`/`compliance`
 und die Regressionsläufe – erzeugen denselben Bericht nach
-[`schema/report.schema.json`](../schema/report.schema.json).
+`sdlc-contracts/schemas/report.schema.json`.
 
 ```json
 {
