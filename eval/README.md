@@ -2,6 +2,16 @@
 
 The current `manifest.json` and ten `.diff` fixtures are a synthetic smoke corpus. They were authored alongside the scanner patterns. They are useful for regression checks, but **must not be described as an independent accuracy benchmark**.
 
+## Offline replay (`eval/replay/`)
+
+Recorded diffs with `expected.toml` (case_id, file, rule_id or `expected_no_finding`) run through the local scanner without network or model:
+
+```bash
+PYTHONPATH=src python -m pruefstand.replay --dir eval/replay --engine local
+```
+
+Exit 0 only when every case hits; reports land under `eval/replay/out/`. `--engine agent` without a key exits 2 with `provider_not_approved`.
+
 ## Collection protocol
 
 1. Freeze the review task: changed lines only; categories and severities from `sdlc-contracts/schemas/report.schema.json`; state what counts as actionable and when to abstain for missing context.
