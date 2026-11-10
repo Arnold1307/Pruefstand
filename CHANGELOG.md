@@ -6,6 +6,7 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 ## [Unreleased]
 
 ### Added
+- Offline-Replay bekannter Diffs (`pruefstand-replay`, `pruefstand.replay`): synthetische Fälle unter `eval/replay/`, lokaler Secret-/Diff-Scan ohne Netzwerk und ohne Modell; `--engine agent` ohne Schlüssel endet mit Exit 2 und `provider_not_approved`.
 - MVP-Vertragsangleichung (`MVP_DECISION.md`): Systemzugriff um GitHub-PRs (§2) und Runner-Sicherheitsanforderungen für GitHub Actions (§6) erweitert.
 - Berichts-Präzisierung (`pruefstand.change_doc`): Hinweis im Change-Dokument ergänzt, dass „belegt“ ein Namens- und Textabgleich im Testcode ist und keinen semantischen Beweis darstellt.
 - Wiederverwendbare GitHub Action & Marketplace Integration (`action.yml`, `pruefstand.action_runner`): Composite Action mit Branding (`shield`, `blue`), Ein-/Ausgängen, automatischer Step Summary, SARIF-Export und CLI-Einstiegspunkt `pruefstand-action`.

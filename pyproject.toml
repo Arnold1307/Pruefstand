@@ -9,6 +9,12 @@ description = "Read-only prototype for diff scanning and structured review integ
 requires-python = ">=3.12"
 dependencies = ["sdlc-contracts>=1.0,<2"]
 
+[project.optional-dependencies]
+otel = [
+    "opentelemetry-sdk>=1.27,<2",
+    "opentelemetry-exporter-otlp>=1.27,<2",
+]
+
 [project.scripts]
 pruefstand = "pruefstand.cli:main"
 pruefstand-scan = "pruefstand.scan_cli:main"
@@ -23,6 +29,7 @@ pruefstand-rule-proposals = "pruefstand.proposal_cli:main"
 pruefstand-agent = "pruefstand.agent_cli:main"
 pruefstand-spec = "pruefstand.spec_cli:main"
 pruefstand-action = "pruefstand.action_runner:main"
+pruefstand-replay = "pruefstand.replay:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

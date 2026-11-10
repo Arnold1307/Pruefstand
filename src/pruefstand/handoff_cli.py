@@ -8,8 +8,10 @@ import os
 import sys
 from pathlib import Path
 
+from . import handoff as handoff_mod
 from .handoff import HandoffDeliveryError, create_handoff, deliver_handoff
 from .report import ReportError
+from .telemetry import cli_span, propagate_trace_on_requests
 
 
 def _dead_letter_path(output: Path) -> Path:
@@ -29,40 +31,42 @@ def main() -> int:
     args = parser.parse_args()
 
     handoff = None
-    try:
-        report_data = json.loads(args.report.read_text(encoding="utf-8"))
-        handoff = create_handoff(
-            report_data=report_data,
-            merge_request_iid=args.merge_request_iid,
-            task_id=args.task_id,
-        )
-
-        deliver_url = args.deliver_url or args.actor_url or os.environ.get("PRUEFSTAND_ACTOR_URL")
-        if deliver_url:
-            deliver_handoff(
-                handoff,
-                deliver_url,
-                expected_head_sha=args.expected_head_sha,
-                max_attempts=args.max_attempts,
-                token=os.environ.get("PRUEFSTAND_ACTOR_TOKEN"),
+    with cli_span("pruefstand-handoff"):
+        try:
+            report_data = json.loads(args.report.read_text(encoding="utf-8"))
+            handoff = create_handoff(
+                report_data=report_data,
+                merge_request_iid=args.merge_request_iid,
+                task_id=args.task_id,
             )
 
-        args.output.write_text(json.dumps(handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    except (OSError, UnicodeError, json.JSONDecodeError, ReportError, ValueError, HandoffDeliveryError) as exc:
-        if (
-            isinstance(exc, HandoffDeliveryError)
-            and isinstance(handoff, dict)
-            and handoff.get("delivery", {}).get("status") == "dead_letter"
-        ):
-            try:
-                dead_path = _dead_letter_path(args.output)
-                dead_path.write_text(json.dumps(handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-                exc.dead_letter_path = str(dead_path)
-            except OSError:
-                print("pruefstand-handoff: failed to write dead-letter artifact", file=sys.stderr)
-        print(f"pruefstand-handoff: {exc}", file=sys.stderr)
-        return 2
-    return 0
+            deliver_url = args.deliver_url or args.actor_url or os.environ.get("PRUEFSTAND_ACTOR_URL")
+            if deliver_url:
+                with propagate_trace_on_requests(handoff_mod):
+                    deliver_handoff(
+                        handoff,
+                        deliver_url,
+                        expected_head_sha=args.expected_head_sha,
+                        max_attempts=args.max_attempts,
+                        token=os.environ.get("PRUEFSTAND_ACTOR_TOKEN"),
+                    )
+
+            args.output.write_text(json.dumps(handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except (OSError, UnicodeError, json.JSONDecodeError, ReportError, ValueError, HandoffDeliveryError) as exc:
+            if (
+                isinstance(exc, HandoffDeliveryError)
+                and isinstance(handoff, dict)
+                and handoff.get("delivery", {}).get("status") == "dead_letter"
+            ):
+                try:
+                    dead_path = _dead_letter_path(args.output)
+                    dead_path.write_text(json.dumps(handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    exc.dead_letter_path = str(dead_path)
+                except OSError:
+                    print("pruefstand-handoff: failed to write dead-letter artifact", file=sys.stderr)
+            print(f"pruefstand-handoff: {exc}", file=sys.stderr)
+            return 2
+        return 0
 
 
 if __name__ == "__main__":

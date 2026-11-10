@@ -1,0 +1,4 @@
+case_id = "github-token-shape"
+file = "settings.txt"
+rule_id = "github-token"
+severity = "high"
