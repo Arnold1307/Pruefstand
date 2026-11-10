@@ -1,0 +1,34 @@
+{
+  "engine": "local",
+  "replay_dir": "C:\\Develop\\SDLC\\Pipeline\\eval\\replay",
+  "case_count": 2,
+  "cases": [
+    {
+      "case_id": "github-token-shape",
+      "getroffen": true,
+      "file": "settings.txt",
+      "expected_rule_id": "github-token",
+      "expected_no_finding": false,
+      "matched_rule_id": "github-token",
+      "actual_rule_ids": [
+        "github-token"
+      ],
+      "unexpected_critical": false
+    },
+    {
+      "case_id": "ordinary-config",
+      "getroffen": true,
+      "file": "config.py",
+      "expected_rule_id": null,
+      "expected_no_finding": true,
+      "matched_rule_id": null,
+      "actual_rule_ids": [],
+      "unexpected_critical": false
+    }
+  ],
+  "precision": 1.0,
+  "recall": 1.0,
+  "trefferquote": 1.0,
+  "all_passed": true,
+  "unexpected_critical": false
+}
