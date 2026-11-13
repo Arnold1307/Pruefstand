@@ -117,6 +117,10 @@ Anbieter-Details, GitLab, Team-Kontext und Rückkanal:
 
 Berichtsvertrag und Schema-Migration: [`docs/BERICHTSVERTRAG.md`](docs/BERICHTSVERTRAG.md).
 
+### Ereignis `review.completed`
+
+Nach jedem Review, den `pruefstand.handoff_cli` verarbeitet, entsteht das Ereignis `review.completed` (Umschlag sdlc-event/v1). Es wird an company-mcp gesendet, wenn `PRUEFSTAND_EVENTS_URL`, `PRUEFSTAND_EVENTS_TOKEN` und `PRUEFSTAND_TENANT_ID` gesetzt sind. Sonst oder bei einem Fehler landet es als Datei in `out/events/<event_id>.json`. Die Prüfung läuft in beiden Fällen weiter. Payload, Variablen und Verhalten stehen in [`docs/INTEGRATIONEN.md`](docs/INTEGRATIONEN.md).
+
 ## GitLab CI
 
 `.gitlab-ci.yml` führt Tests und Smoke-Eval auf Python 3.12.15 und 3.15.1 aus
