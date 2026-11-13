@@ -268,5 +268,88 @@ class ReviewEventContentTests(unittest.TestCase):
         self.assertEqual(payload["rule_version"], "v1.2")
 
 
+class ReviewEventRefTests(unittest.TestCase):
+    """task_ref and merge_commit are optional: present when known, absent otherwise (never empty or null)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.events_dir = Path(self._tmp.name) / "out" / "events"
+        self.report = create_handoff(REPORT)["report"]
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_payload_carries_task_ref_and_merge_commit_when_known(self):
+        payload = build_review_completed_event(self.report, task_ref="TASK-1", merge_commit="bbbbbbb")["payload"]
+        self.assertEqual(payload["task_ref"], "TASK-1")
+        self.assertEqual(payload["merge_commit"], "bbbbbbb")
+
+    def test_payload_omits_task_ref_and_merge_commit_when_unknown(self):
+        for kwargs in ({}, {"task_ref": None, "merge_commit": None}, {"task_ref": "", "merge_commit": "  "}):
+            with self.subTest(kwargs=kwargs):
+                payload = build_review_completed_event(self.report, **kwargs)["payload"]
+                self.assertNotIn("task_ref", payload)
+                self.assertNotIn("merge_commit", payload)
+
+    def test_stored_event_carries_refs(self):
+        result = emit_review_completed(
+            REPORT, environ={}, events_dir=self.events_dir, task_ref="TASK-1", merge_commit="bbbbbbb"
+        )
+        event = json.loads(result.path.read_text(encoding="utf-8"))
+        self.assertEqual(event["payload"]["task_ref"], "TASK-1")
+        self.assertEqual(event["payload"]["merge_commit"], "bbbbbbb")
+
+    def _run_cli(self, extra_args):
+        """Run the CLI in a scratch directory. Returns (exit code, stored payload or None, handoff or None)."""
+        with tempfile.TemporaryDirectory() as work:
+            work_path = Path(work)
+            report_path = work_path / "report.json"
+            report_path.write_text(json.dumps(REPORT), encoding="utf-8")
+            env = {key: "" for key in ENV_KEYS}
+            previous_cwd = os.getcwd()
+            os.chdir(work_path)
+            try:
+                argv = ["pruefstand-handoff", str(report_path), "--output", str(work_path / "handoff.json"), *extra_args]
+                with patch.dict(os.environ, env), patch.object(sys, "argv", argv):
+                    code = handoff_cli.main()
+                output = work_path / "handoff.json"
+                handoff = json.loads(output.read_text(encoding="utf-8")) if output.is_file() else None
+                stored = list((work_path / "out" / "events").glob("*.json"))
+                payload = json.loads(stored[0].read_text(encoding="utf-8"))["payload"] if len(stored) == 1 else None
+                return code, payload, handoff
+            finally:
+                os.chdir(previous_cwd)
+
+    def test_cli_task_id_becomes_task_ref_and_merge_commit_is_absent(self):
+        _, payload, _ = self._run_cli(["--task-id", "TASK-1"])
+        self.assertEqual(payload["task_ref"], "TASK-1")
+        self.assertNotIn("merge_commit", payload)
+
+    def test_cli_without_task_id_has_no_task_ref(self):
+        _, payload, _ = self._run_cli([])
+        self.assertNotIn("task_ref", payload)
+        self.assertNotIn("merge_commit", payload)
+
+    def test_cli_merge_commit_reaches_handoff_source_and_event(self):
+        code, payload, handoff = self._run_cli(["--merge-commit", "abc1234"])
+        self.assertEqual(code, 0)
+        self.assertEqual(handoff["source"]["merge_commit"], "abc1234")
+        self.assertEqual(payload["merge_commit"], "abc1234")
+        self.assertNotIn("task_ref", payload)
+
+    def test_cli_without_merge_commit_omits_it_everywhere(self):
+        _, payload, handoff = self._run_cli([])
+        self.assertNotIn("merge_commit", handoff["source"])
+        self.assertNotIn("merge_commit", payload)
+
+    def test_cli_invalid_merge_commit_exits_2_and_writes_nothing(self):
+        for value in ("ABC1234", "abc123", "xyz1234", "", "abc1234 "):
+            with self.subTest(value=value):
+                code, payload, handoff = self._run_cli(["--merge-commit", value])
+                self.assertEqual(code, 2)
+                self.assertIsNone(payload)
+                self.assertIsNone(handoff)
+
+
 if __name__ == "__main__":
     unittest.main()

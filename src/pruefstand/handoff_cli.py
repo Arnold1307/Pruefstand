@@ -25,6 +25,10 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--merge-request-iid")
     parser.add_argument("--task-id")
+    parser.add_argument(
+        "--merge-commit",
+        help="Merge commit SHA from CI: 7 to 64 lowercase hex characters. Omit if unknown.",
+    )
     parser.add_argument("--deliver-url", help="HTTP URL to POST agent-handoff.json to (e.g. ACTOR endpoint)")
     parser.add_argument("--actor-url", help="Alias for --deliver-url")
     parser.add_argument("--expected-head-sha", help="Reject delivery when this SHA differs from source.commit_sha")
@@ -39,6 +43,7 @@ def main() -> int:
                 report_data=report_data,
                 merge_request_iid=args.merge_request_iid,
                 task_id=args.task_id,
+                merge_commit=args.merge_commit,
             )
 
             deliver_url = args.deliver_url or args.actor_url or os.environ.get("PRUEFSTAND_ACTOR_URL")
@@ -53,7 +58,12 @@ def main() -> int:
                     )
 
             args.output.write_text(json.dumps(handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            emit_review_completed(handoff["report"], environ=os.environ)
+            emit_review_completed(
+                handoff["report"],
+                environ=os.environ,
+                task_ref=handoff["source"].get("task_id"),
+                merge_commit=handoff["source"].get("merge_commit"),
+            )
         except (OSError, UnicodeError, json.JSONDecodeError, ReportError, ValueError, HandoffDeliveryError) as exc:
             if (
                 isinstance(exc, HandoffDeliveryError)

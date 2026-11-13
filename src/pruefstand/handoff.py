@@ -17,6 +17,7 @@ from .report import validate_report
 _RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
 _BACKOFF_SECONDS = (0.2, 0.5)
 _MAX_ERROR_CHARS = 500
+_MERGE_COMMIT_RE = re.compile(r"[0-9a-f]{7,64}")
 _URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.IGNORECASE)
 _BEARER_RE = re.compile(r"Bearer\s+\S+", re.IGNORECASE)
 _ACTOR_TOKEN_RE = re.compile(r"(X-Actor-Handoff-Token\s*[:=]\s*)\S+", re.IGNORECASE)
@@ -59,7 +60,12 @@ def normalize_delivery_url(url: str) -> str:
     return stripped
 
 
-def _handoff_id(report: dict, task_id: str | None, merge_request_iid: str | None) -> str:
+def _handoff_id(
+    report: dict,
+    task_id: str | None,
+    merge_request_iid: str | None,
+    merge_commit: str | None = None,
+) -> str:
     material = {
         "project": report["project"],
         "commit_sha": report["commit_sha"].lower(),
@@ -67,6 +73,9 @@ def _handoff_id(report: dict, task_id: str | None, merge_request_iid: str | None
         "merge_request_iid": merge_request_iid or "",
         "report": report,
     }
+    # Added only when given, so handoff_ids without a merge commit stay as they were.
+    if merge_commit is not None:
+        material["merge_commit"] = merge_commit
     canonical = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -75,12 +84,15 @@ def create_handoff(
     report_data: dict,
     merge_request_iid: str | None = None,
     task_id: str | None = None,
+    merge_commit: str | None = None,
 ) -> dict:
     """Create a validated handoff dictionary from report data."""
     report = validate_report(report_data)
 
     if merge_request_iid and not re.fullmatch(r"[1-9][0-9]*", merge_request_iid):
         raise ValueError("merge request IID must be a positive integer")
+    if merge_commit is not None and not _MERGE_COMMIT_RE.fullmatch(merge_commit):
+        raise ValueError("merge commit must be 7 to 64 lowercase hexadecimal characters")
 
     source = {
         "system": "pruefstand",
@@ -91,10 +103,12 @@ def create_handoff(
         source["merge_request_iid"] = merge_request_iid
     if task_id:
         source["task_id"] = task_id
+    if merge_commit is not None:
+        source["merge_commit"] = merge_commit
 
     return {
         "handoff_version": 1,
-        "handoff_id": _handoff_id(report, task_id, merge_request_iid),
+        "handoff_id": _handoff_id(report, task_id, merge_request_iid, merge_commit),
         "source": source,
         "report": report,
         "delivery": {
