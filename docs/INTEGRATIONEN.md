@@ -136,6 +136,28 @@ begrenzt. HTTP-403- und Timeout-Fehler werden als Integrationsfehler gemeldet;
 Zugangsdaten und Antwortinhalte werden dabei nicht ausgegeben. Die Allowlist
 ist eine administrative Vertrauensgrenze und ersetzt keine Netzsegmentierung.
 
+## Ereignis `review.completed` (sdlc-event/v1)
+
+Nach jedem Review schreibt `pruefstand.handoff_cli` ein Ereignis `review.completed`
+im Umschlag `sdlc-contracts/schemas/sdlc-event-v1.schema.json`. Der Payload enthält
+Projekt, Commit, Regelversion, Gesamtzahl der Befunde, die Zähler je Schwere und
+`report_sha256` (SHA-256 des normalisierten Berichts). Befundtexte stehen nicht darin.
+
+| Variable | Bedeutung |
+| --- | --- |
+| `PRUEFSTAND_EVENTS_URL` | Basis-URL von company-mcp. `/api/v1/events` wird angehängt, falls der Pfad fehlt. Klartext-HTTP nur für localhost. Ohne Wert wird nichts gesendet. |
+| `PRUEFSTAND_EVENTS_TOKEN` | Wert für den Header `X-Company-Mcp-Token` |
+| `PRUEFSTAND_TENANT_ID` | Wert für den Header `X-SDLC-Tenant-Id` |
+
+Verhalten:
+
+- URL, Token und Tenant gesetzt, Antwort 2xx: gesendet, keine Datei.
+- Keine URL: keine Übertragung. Das Ereignis wird als `out/events/<event_id>.json` relativ zum Arbeitsverzeichnis geschrieben.
+- URL gesetzt, aber Token oder Tenant fehlt, die URL ist ungültig, der Versand schlägt fehl (HTTP-Fehlerstatus, Verbindungsfehler, Timeout nach 5 s): Datei wird geschrieben, der Fehler wird protokolliert.
+
+In allen Fällen läuft die Prüfung unverändert weiter; Tokens werden nicht protokolliert.
+Es gibt keinen Wiederholungsversuch; die Datei in `out/events/` ist die Grundlage für eine spätere Nachlieferung.
+
 ## Rückkanal und Feedback
 
 - `python -m pruefstand.handoff_cli bericht.json --output handoff.json` verpackt
