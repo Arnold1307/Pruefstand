@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from . import handoff as handoff_mod
+from .events import emit_review_completed
 from .handoff import HandoffDeliveryError, create_handoff, deliver_handoff
 from .report import ReportError
 from .telemetry import cli_span, propagate_trace_on_requests
@@ -52,6 +53,7 @@ def main() -> int:
                     )
 
             args.output.write_text(json.dumps(handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            emit_review_completed(handoff["report"], environ=os.environ)
         except (OSError, UnicodeError, json.JSONDecodeError, ReportError, ValueError, HandoffDeliveryError) as exc:
             if (
                 isinstance(exc, HandoffDeliveryError)
