@@ -128,9 +128,9 @@ Secrets geprüft (Gesamtgrenze 100 000 Zeichen).
 | Company Skill Platform | `PRUEFSTAND_SKILL_PLATFORM_URL`, `PRUEFSTAND_SKILL_PLATFORM_TOKEN` | nur `/api/skills/search` |
 | company-mcp | `PRUEFSTAND_COMPANY_MCP_URL`, `PRUEFSTAND_COMPANY_MCP_TOKEN` | nur `skill_search` und `load_skill` |
 
-FÃ¼r beide HTTP-Kontextquellen muss `PRUEFSTAND_CONTEXT_ALLOWED_HOSTS` eine
+Für beide HTTP-Kontextquellen muss `PRUEFSTAND_CONTEXT_ALLOWED_HOSTS` eine
 kommagetrennte Liste exakter Hostnamen enthalten (ohne Schema/Port), z. B.
-`skills.example,mcp.example`. Nicht Ã¶ffentliche IP-Adressen und lokale Hostnamen
+`skills.example,mcp.example`. Nicht öffentliche IP-Adressen und lokale Hostnamen
 werden abgewiesen; Redirects werden nicht verfolgt und Antworten sind auf 5 MB
 begrenzt. HTTP-403- und Timeout-Fehler werden als Integrationsfehler gemeldet;
 Zugangsdaten und Antwortinhalte werden dabei nicht ausgegeben. Die Allowlist
@@ -143,9 +143,16 @@ im Umschlag `sdlc-contracts/schemas/sdlc-event-v1.schema.json`. Der Payload enth
 Projekt, Commit, Regelversion, Gesamtzahl der Befunde, die Zähler je Schwere und
 `report_sha256` (SHA-256 des normalisierten Berichts). Befundtexte stehen nicht darin.
 
+Verknüpfung mit Aufgabe und Merge: `pruefstand.handoff_cli` nimmt dafür `--task-id` (wird zu `task_ref`) und `--merge-commit` (wird zu `merge_commit`). Die CI setzt beide Werte; `--merge-commit` akzeptiert 7 bis 64 Kleinbuchstaben-Hex-Zeichen, sonst bricht die CLI mit Exit-Code 2 ab, ohne etwas zu schreiben. Der Wert wird nie aus git im Code abgeleitet. Fehlt ein Wert, fehlt das Feld im Payload. Ohne `--merge-commit` ordnet der Nachweis die Prüfung keinem Merge zu; die `handoff_id` ändert sich nur, wenn ein Merge-Commit angegeben ist. Beispiel:
+
+```bash
+python -m pruefstand.handoff_cli bericht.json --output handoff.json \
+  --task-id AUF-123 --merge-commit 3f9c2ab
+```
+
 | Variable | Bedeutung |
 | --- | --- |
-| `PRUEFSTAND_EVENTS_URL` | Basis-URL von company-mcp. `/api/v1/events` wird angehängt, falls der Pfad fehlt. Klartext-HTTP nur für localhost. Ohne Wert wird nichts gesendet. |
+| `PRUEFSTAND_EVENTS_URL` | Basis-URL von company-mcp. `/api/v1/events` wird angehängt, falls der Pfad fehlt. Klartext-HTTP nur für localhost, 127.0.0.1 und ::1. Ohne Wert wird nichts gesendet. |
 | `PRUEFSTAND_EVENTS_TOKEN` | Wert für den Header `X-Company-Mcp-Token` |
 | `PRUEFSTAND_TENANT_ID` | Wert für den Header `X-SDLC-Tenant-Id` |
 
