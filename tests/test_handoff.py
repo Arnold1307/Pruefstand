@@ -74,6 +74,30 @@ class HandoffUnitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             create_handoff(self.valid_report, merge_request_iid="invalid")
 
+    def test_merge_commit_goes_to_source_and_into_handoff_id(self):
+        plain = create_handoff(self.valid_report, task_id="task-42")
+        linked = create_handoff(self.valid_report, task_id="task-42", merge_commit="abc1234")
+        self.assertEqual(linked["source"]["merge_commit"], "abc1234")
+        self.assertNotIn("merge_commit", plain["source"])
+        self.assertNotEqual(linked["handoff_id"], plain["handoff_id"])
+
+    def test_handoff_id_without_merge_commit_is_unchanged(self):
+        handoff = create_handoff(self.valid_report, task_id="task-42", merge_request_iid="15")
+        self.assertEqual(
+            handoff["handoff_id"],
+            "9abc704430516ac79c3989a6298c0a9af26fb27a5493db42d8bb5e3c793458c1",
+        )
+
+    def test_create_handoff_invalid_merge_commit_raises(self):
+        for value in ("ABC1234", "abc123", "xyz1234", "", " abc1234", "abc1234 ", "a" * 65):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                create_handoff(self.valid_report, merge_commit=value)
+
+    def test_create_handoff_accepts_merge_commit_length_bounds(self):
+        for value in ("abc1234", "a" * 64):
+            with self.subTest(value=value):
+                self.assertEqual(create_handoff(self.valid_report, merge_commit=value)["source"]["merge_commit"], value)
+
     def test_normalize_delivery_url(self):
         self.assertEqual(
             normalize_delivery_url("http://localhost:8080"),

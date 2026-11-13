@@ -52,25 +52,43 @@ def report_sha256(report: Mapping[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def build_review_completed_event(report: Mapping[str, Any]) -> dict[str, Any]:
-    """Build the sdlc-event/v1 envelope for a validated, normalized report."""
+def _optional_ref(value: str | None) -> str | None:
+    text = (value or "").strip()
+    return text or None
+
+
+def build_review_completed_event(
+    report: Mapping[str, Any],
+    *,
+    task_ref: str | None = None,
+    merge_commit: str | None = None,
+) -> dict[str, Any]:
+    """Build the sdlc-event/v1 envelope for a validated, normalized report.
+
+    ``task_ref`` and ``merge_commit`` link the review to its task and merge. They are
+    written only when known; an unknown or blank value leaves the key out entirely.
+    """
     by_severity = {severity: 0 for severity in _SEVERITIES}
     for finding in report["findings"]:
         by_severity[finding["severity"]] += 1
+    payload: dict[str, Any] = {
+        "project": report["project"],
+        "commit_sha": report["commit_sha"],
+        "rule_version": report["rule_version"],
+        "findings_total": len(report["findings"]),
+        "findings_by_severity": by_severity,
+        "report_sha256": report_sha256(report),
+    }
+    for key, value in (("task_ref", _optional_ref(task_ref)), ("merge_commit", _optional_ref(merge_commit))):
+        if value is not None:
+            payload[key] = value
     return {
         "event_id": str(uuid.uuid4()),
         "event_type": EVENT_TYPE,
         "occurred_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
         "trace_id": current_trace_id() or secrets.token_hex(16),
         "source": dict(EVENT_SOURCE),
-        "payload": {
-            "project": report["project"],
-            "commit_sha": report["commit_sha"],
-            "rule_version": report["rule_version"],
-            "findings_total": len(report["findings"]),
-            "findings_by_severity": by_severity,
-            "report_sha256": report_sha256(report),
-        },
+        "payload": payload,
     }
 
 
@@ -124,10 +142,12 @@ def emit_review_completed(
     *,
     environ: Mapping[str, str] | None = None,
     events_dir: Path = DEFAULT_EVENTS_DIR,
+    task_ref: str | None = None,
+    merge_commit: str | None = None,
 ) -> EventDelivery:
     """Send the review.completed event, or store it as a file if that is not possible."""
     env = os.environ if environ is None else environ
-    event = build_review_completed_event(report)
+    event = build_review_completed_event(report, task_ref=task_ref, merge_commit=merge_commit)
     event_id = event["event_id"]
 
     url = (env.get(ENV_URL) or "").strip()
