@@ -1,0 +1,272 @@
+import hashlib
+import json
+import os
+import re
+import socket
+import sys
+import tempfile
+import threading
+import unittest
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch
+
+from pruefstand import handoff_cli
+from pruefstand.events import build_review_completed_event, emit_review_completed
+from pruefstand.handoff import create_handoff
+
+ENV_KEYS = ("PRUEFSTAND_EVENTS_URL", "PRUEFSTAND_EVENTS_TOKEN", "PRUEFSTAND_TENANT_ID", "PRUEFSTAND_ACTOR_URL")
+TOKEN = "tok-test-not-real"
+TENANT = "tenant-a"
+TRACE_RE = re.compile(r"^[0-9a-f]{32}$")
+EVENT_ID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+OCCURRED_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$")
+
+
+def _finding(finding_id, severity):
+    return {
+        "id": finding_id,
+        "rule_id": "SEC-001",
+        "file": "src/auth.py",
+        "line": 42,
+        "category": "security",
+        "severity": severity,
+        "confidence": 0.9,
+        "title": "Insecure token",
+        "explanation": "Random token generator used",
+        "evidence": "token = random()",
+        "status": "open",
+    }
+
+
+REPORT = {
+    "schema_version": 2,
+    "project": "core/billing",
+    "commit_sha": "0123456789abcdef",
+    "rule_version": "v1.2",
+    "findings": [
+        _finding("f-1", "high"),
+        _finding("f-2", "high"),
+        _finding("f-3", "medium"),
+        _finding("f-4", "info"),
+    ],
+}
+
+
+def _assert_envelope(test, event):
+    test.assertEqual(
+        set(event),
+        {"event_id", "event_type", "occurred_at", "trace_id", "source", "payload"},
+    )
+    test.assertRegex(event["event_id"], EVENT_ID_RE)
+    test.assertEqual(uuid.UUID(event["event_id"]).version, 4)
+    test.assertEqual(event["event_type"], "review.completed")
+    test.assertRegex(event["occurred_at"], OCCURRED_RE)
+    test.assertRegex(event["trace_id"], TRACE_RE)
+    test.assertEqual(set(event["source"]), {"system", "instance"})
+    test.assertIsInstance(event["payload"], dict)
+
+
+class _FakeEventsServer:
+    """Loopback-only HTTP stand-in for company-mcp POST /api/v1/events."""
+
+    def __init__(self, status):
+        self.requests = []
+        requests = self.requests
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                body = self.rfile.read(length)
+                requests.append({
+                    "path": self.path,
+                    "headers": {k.lower(): v for k, v in self.headers.items()},
+                    "body": json.loads(body.decode("utf-8")),
+                })
+                payload = b"{}"
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args):
+                return
+
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+
+    @property
+    def url(self):
+        return f"http://127.0.0.1:{self._server.server_address[1]}"
+
+    def __enter__(self):
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._server.shutdown()
+        self._server.server_close()
+
+
+def _closed_port_url():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    return f"http://127.0.0.1:{port}"
+
+
+class ReviewEventNotConfiguredTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.events_dir = Path(self._tmp.name) / "out" / "events"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_without_endpoint_writes_envelope_file_and_does_not_send(self):
+        with patch("pruefstand.events.urlopen") as urlopen:
+            result = emit_review_completed(REPORT, environ={}, events_dir=self.events_dir)
+
+        urlopen.assert_not_called()
+        self.assertEqual(result.status, "stored")
+        expected = self.events_dir / f"{result.event_id}.json"
+        self.assertEqual(result.path, expected)
+        self.assertTrue(expected.is_file())
+        event = json.loads(expected.read_text(encoding="utf-8"))
+        self.assertEqual(event["event_id"], result.event_id)
+        _assert_envelope(self, event)
+
+    def test_endpoint_without_token_or_tenant_is_not_sent(self):
+        environ = {"PRUEFSTAND_EVENTS_URL": "http://127.0.0.1:9", "PRUEFSTAND_EVENTS_TOKEN": TOKEN}
+        with patch("pruefstand.events.urlopen") as urlopen, self.assertLogs("pruefstand.events", level="WARNING"):
+            result = emit_review_completed(REPORT, environ=environ, events_dir=self.events_dir)
+
+        urlopen.assert_not_called()
+        self.assertEqual(result.status, "stored")
+        self.assertTrue(result.path.is_file())
+
+
+class ReviewEventSentTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.events_dir = Path(self._tmp.name) / "out" / "events"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_201_sends_envelope_with_headers_and_writes_no_file(self):
+        with _FakeEventsServer(201) as server:
+            environ = {
+                "PRUEFSTAND_EVENTS_URL": server.url,
+                "PRUEFSTAND_EVENTS_TOKEN": TOKEN,
+                "PRUEFSTAND_TENANT_ID": TENANT,
+            }
+            result = emit_review_completed(REPORT, environ=environ, events_dir=self.events_dir)
+
+        self.assertEqual(result.status, "sent")
+        self.assertIsNone(result.path)
+        self.assertFalse(self.events_dir.exists())
+        self.assertEqual(len(server.requests), 1)
+        request = server.requests[0]
+        self.assertEqual(request["path"], "/api/v1/events")
+        self.assertEqual(request["headers"]["x-company-mcp-token"], TOKEN)
+        self.assertEqual(request["headers"]["x-sdlc-tenant-id"], TENANT)
+        self.assertEqual(request["body"]["event_id"], result.event_id)
+        _assert_envelope(self, request["body"])
+
+
+class ReviewEventFailureTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.events_dir = Path(self._tmp.name) / "out" / "events"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _environ(self, url):
+        return {
+            "PRUEFSTAND_EVENTS_URL": url,
+            "PRUEFSTAND_EVENTS_TOKEN": TOKEN,
+            "PRUEFSTAND_TENANT_ID": TENANT,
+        }
+
+    def test_503_stores_file_and_logs_error(self):
+        with _FakeEventsServer(503) as server:
+            with self.assertLogs("pruefstand.events", level="ERROR") as logs:
+                result = emit_review_completed(REPORT, environ=self._environ(server.url), events_dir=self.events_dir)
+
+        self.assertEqual(len(server.requests), 1)
+        self.assertEqual(result.status, "stored")
+        self.assertTrue(result.path.is_file())
+        self.assertEqual(json.loads(result.path.read_text(encoding="utf-8"))["event_id"], result.event_id)
+        joined = "\n".join(logs.output)
+        self.assertIn("503", joined)
+        self.assertNotIn(TOKEN, joined)
+
+    def test_unreachable_endpoint_stores_file(self):
+        with self.assertLogs("pruefstand.events", level="ERROR"):
+            result = emit_review_completed(
+                REPORT, environ=self._environ(_closed_port_url()), events_dir=self.events_dir
+            )
+
+        self.assertEqual(result.status, "stored")
+        self.assertTrue(result.path.is_file())
+
+    def test_review_run_completes_with_503(self):
+        with tempfile.TemporaryDirectory() as work, _FakeEventsServer(503) as server:
+            work_path = Path(work)
+            report_path = work_path / "report.json"
+            report_path.write_text(json.dumps(REPORT), encoding="utf-8")
+            output = work_path / "handoff.json"
+            env = {key: "" for key in ENV_KEYS}
+            env.update(self._environ(server.url))
+            previous_cwd = os.getcwd()
+            os.chdir(work_path)
+            try:
+                with patch.dict(os.environ, env), patch.object(
+                    sys, "argv", ["pruefstand-handoff", str(report_path), "--output", str(output)]
+                ), self.assertLogs("pruefstand.events", level="ERROR"):
+                    exit_code = handoff_cli.main()
+                stored = list((work_path / "out" / "events").glob("*.json"))
+            finally:
+                os.chdir(previous_cwd)
+
+            self.assertEqual(exit_code, 0)
+            self.assertEqual(len(stored), 1)
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), create_handoff(REPORT))
+
+
+class ReviewEventContentTests(unittest.TestCase):
+    def setUp(self):
+        self.report = create_handoff(REPORT)["report"]
+
+    def test_trace_id_is_32_lowercase_hex(self):
+        event = build_review_completed_event(self.report)
+        self.assertRegex(event["trace_id"], TRACE_RE)
+
+    def test_event_id_is_uuid(self):
+        event = build_review_completed_event(self.report)
+        self.assertRegex(event["event_id"], EVENT_ID_RE)
+        self.assertEqual(str(uuid.UUID(event["event_id"])), event["event_id"])
+
+    def test_payload_counts_findings_per_severity(self):
+        payload = build_review_completed_event(self.report)["payload"]
+        self.assertEqual(payload["findings_total"], 4)
+        self.assertEqual(
+            payload["findings_by_severity"],
+            {"critical": 0, "high": 2, "medium": 1, "low": 0, "info": 1},
+        )
+
+    def test_payload_contains_report_hash_and_report_fields(self):
+        payload = build_review_completed_event(self.report)["payload"]
+        canonical = json.dumps(self.report, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        self.assertEqual(payload["report_sha256"], hashlib.sha256(canonical.encode("utf-8")).hexdigest())
+        self.assertEqual(payload["project"], "core/billing")
+        self.assertEqual(payload["commit_sha"], "0123456789abcdef")
+        self.assertEqual(payload["rule_version"], "v1.2")
+
+
+if __name__ == "__main__":
+    unittest.main()
