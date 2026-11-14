@@ -229,13 +229,38 @@ class ReviewEventFailureTests(unittest.TestCase):
                     sys, "argv", ["pruefstand-handoff", str(report_path), "--output", str(output)]
                 ), self.assertLogs("pruefstand.events", level="ERROR"):
                     exit_code = handoff_cli.main()
-                stored = list((work_path / "out" / "events").glob("*.json"))
+                stored = [json.loads(path.read_text(encoding="utf-8")) for path in (work_path / "out" / "events").glob("*.json")]
             finally:
                 os.chdir(previous_cwd)
 
             self.assertEqual(exit_code, 0)
-            self.assertEqual(len(stored), 1)
+            self.assertEqual(len(server.requests), 2)
+            self.assertEqual({event["event_type"] for event in stored}, {"review.started", "review.completed"})
+            self.assertEqual(len({event["payload"]["run_id"] for event in stored}), 1)
             self.assertEqual(json.loads(output.read_text(encoding="utf-8")), create_handoff(REPORT))
+
+    def test_invalid_report_emits_started_and_failed_with_same_run_id(self):
+        with tempfile.TemporaryDirectory() as work:
+            work_path = Path(work)
+            report_path = work_path / "report.json"
+            report_path.write_text("not json", encoding="utf-8")
+            output = work_path / "handoff.json"
+            previous_cwd = os.getcwd()
+            os.chdir(work_path)
+            try:
+                env = {key: "" for key in ENV_KEYS}
+                with patch.dict(os.environ, env), patch.object(
+                    sys, "argv", ["pruefstand-handoff", str(report_path), "--output", str(output)]
+                ):
+                    self.assertEqual(handoff_cli.main(), 2)
+                stored = [json.loads(path.read_text(encoding="utf-8")) for path in (work_path / "out" / "events").glob("*.json")]
+            finally:
+                os.chdir(previous_cwd)
+
+        self.assertEqual({event["event_type"] for event in stored}, {"review.started", "review.failed"})
+        self.assertEqual(len({event["payload"]["run_id"] for event in stored}), 1)
+        failed = next(event for event in stored if event["event_type"] == "review.failed")
+        self.assertEqual(failed["payload"]["failure_code"], "REPORT_INVALID")
 
 
 class ReviewEventContentTests(unittest.TestCase):
@@ -314,8 +339,9 @@ class ReviewEventRefTests(unittest.TestCase):
                     code = handoff_cli.main()
                 output = work_path / "handoff.json"
                 handoff = json.loads(output.read_text(encoding="utf-8")) if output.is_file() else None
-                stored = list((work_path / "out" / "events").glob("*.json"))
-                payload = json.loads(stored[0].read_text(encoding="utf-8"))["payload"] if len(stored) == 1 else None
+                stored = [json.loads(path.read_text(encoding="utf-8")) for path in (work_path / "out" / "events").glob("*.json")]
+                completed = [event for event in stored if event["event_type"] == "review.completed"]
+                payload = completed[0]["payload"] if len(completed) == 1 else None
                 return code, payload, handoff
             finally:
                 os.chdir(previous_cwd)

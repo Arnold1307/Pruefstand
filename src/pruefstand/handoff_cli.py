@@ -6,10 +6,11 @@ import argparse
 import json
 import os
 import sys
+import uuid
 from pathlib import Path
 
 from . import handoff as handoff_mod
-from .events import emit_review_completed
+from .events import emit_review_completed, emit_review_failed, emit_review_started
 from .handoff import HandoffDeliveryError, create_handoff, deliver_handoff
 from .report import ReportError
 from .telemetry import cli_span, propagate_trace_on_requests
@@ -17,6 +18,18 @@ from .telemetry import cli_span, propagate_trace_on_requests
 
 def _dead_letter_path(output: Path) -> Path:
     return output.with_name(output.name + ".dead-letter.json")
+
+
+def _failure_code(exc: Exception) -> str:
+    if isinstance(exc, HandoffDeliveryError):
+        return "HANDOFF_DELIVERY_FAILED"
+    if isinstance(exc, (json.JSONDecodeError, ReportError)):
+        return "REPORT_INVALID"
+    if isinstance(exc, (OSError, UnicodeError)):
+        return "IO_ERROR"
+    if isinstance(exc, ValueError):
+        return "VALIDATION_ERROR"
+    return "UNEXPECTED_ERROR"
 
 
 def main() -> int:
@@ -36,7 +49,9 @@ def main() -> int:
     args = parser.parse_args()
 
     handoff = None
+    run_id = str(uuid.uuid4())
     with cli_span("pruefstand-handoff"):
+        emit_review_started(run_id, environ=os.environ)
         try:
             report_data = json.loads(args.report.read_text(encoding="utf-8"))
             handoff = create_handoff(
@@ -61,10 +76,12 @@ def main() -> int:
             emit_review_completed(
                 handoff["report"],
                 environ=os.environ,
+                run_id=run_id,
                 task_ref=handoff["source"].get("task_id"),
                 merge_commit=handoff["source"].get("merge_commit"),
             )
         except (OSError, UnicodeError, json.JSONDecodeError, ReportError, ValueError, HandoffDeliveryError) as exc:
+            emit_review_failed(run_id, _failure_code(exc), environ=os.environ)
             if (
                 isinstance(exc, HandoffDeliveryError)
                 and isinstance(handoff, dict)
