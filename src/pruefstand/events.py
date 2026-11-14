@@ -25,6 +25,8 @@ from urllib.request import Request, urlopen
 from .telemetry import current_trace_id
 
 EVENT_TYPE = "review.completed"
+STARTED_EVENT_TYPE = "review.started"
+FAILED_EVENT_TYPE = "review.failed"
 EVENT_SOURCE = {"system": "pruefstand", "instance": "pruefstand-cli"}
 EVENTS_PATH = "/api/v1/events"
 DEFAULT_EVENTS_DIR = Path("out") / "events"
@@ -60,6 +62,7 @@ def _optional_ref(value: str | None) -> str | None:
 def build_review_completed_event(
     report: Mapping[str, Any],
     *,
+    run_id: str | None = None,
     task_ref: str | None = None,
     merge_commit: str | None = None,
 ) -> dict[str, Any]:
@@ -72,6 +75,7 @@ def build_review_completed_event(
     for finding in report["findings"]:
         by_severity[finding["severity"]] += 1
     payload: dict[str, Any] = {
+        "run_id": run_id or str(uuid.uuid4()),
         "project": report["project"],
         "commit_sha": report["commit_sha"],
         "rule_version": report["rule_version"],
@@ -90,6 +94,25 @@ def build_review_completed_event(
         "source": dict(EVENT_SOURCE),
         "payload": payload,
     }
+
+
+def _build_lifecycle_event(event_type: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "event_id": str(uuid.uuid4()),
+        "event_type": event_type,
+        "occurred_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        "trace_id": current_trace_id() or secrets.token_hex(16),
+        "source": dict(EVENT_SOURCE),
+        "payload": payload,
+    }
+
+
+def build_review_started_event(run_id: str) -> dict[str, Any]:
+    return _build_lifecycle_event(STARTED_EVENT_TYPE, {"run_id": run_id})
+
+
+def build_review_failed_event(run_id: str, failure_code: str) -> dict[str, Any]:
+    return _build_lifecycle_event(FAILED_EVENT_TYPE, {"run_id": run_id, "failure_code": failure_code})
 
 
 def _events_endpoint(url: str) -> str | None:
@@ -131,9 +154,9 @@ def _store(event: dict[str, Any], events_dir: Path, *, reason: str, level: int) 
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(event, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except OSError as exc:
-        logger.error("review.completed %s not stored (%s): %s", event_id, reason, type(exc).__name__)
+        logger.error("%s %s not stored (%s): %s", event['event_type'], event_id, reason, type(exc).__name__)
         return EventDelivery("lost", event_id, None)
-    logger.log(level, "review.completed %s stored at %s (%s)", event_id, path, reason)
+    logger.log(level, "%s %s stored at %s (%s)", event['event_type'], event_id, path, reason)
     return EventDelivery("stored", event_id, path)
 
 
@@ -142,12 +165,33 @@ def emit_review_completed(
     *,
     environ: Mapping[str, str] | None = None,
     events_dir: Path = DEFAULT_EVENTS_DIR,
+    run_id: str | None = None,
     task_ref: str | None = None,
     merge_commit: str | None = None,
 ) -> EventDelivery:
     """Send the review.completed event, or store it as a file if that is not possible."""
+    event = build_review_completed_event(report, run_id=run_id, task_ref=task_ref, merge_commit=merge_commit)
+    return _emit_event(event, environ=environ, events_dir=events_dir)
+
+
+def emit_review_started(
+    run_id: str, *, environ: Mapping[str, str] | None = None, events_dir: Path = DEFAULT_EVENTS_DIR
+) -> EventDelivery:
+    return _emit_event(build_review_started_event(run_id), environ=environ, events_dir=events_dir)
+
+
+def emit_review_failed(
+    run_id: str,
+    failure_code: str,
+    *,
+    environ: Mapping[str, str] | None = None,
+    events_dir: Path = DEFAULT_EVENTS_DIR,
+) -> EventDelivery:
+    return _emit_event(build_review_failed_event(run_id, failure_code), environ=environ, events_dir=events_dir)
+
+
+def _emit_event(event: dict[str, Any], *, environ: Mapping[str, str] | None, events_dir: Path) -> EventDelivery:
     env = os.environ if environ is None else environ
-    event = build_review_completed_event(report, task_ref=task_ref, merge_commit=merge_commit)
     event_id = event["event_id"]
 
     url = (env.get(ENV_URL) or "").strip()
@@ -169,8 +213,8 @@ def emit_review_completed(
     except (OSError, ValueError) as exc:
         reason = type(exc).__name__
     else:
-        logger.info("review.completed %s sent", event_id)
+        logger.info("%s %s sent", event['event_type'], event_id)
         return EventDelivery("sent", event_id, None)
 
-    logger.error("review.completed %s not delivered (%s)", event_id, reason)
+    logger.error("%s %s not delivered (%s)", event['event_type'], event_id, reason)
     return _store(event, events_dir, reason=f"delivery failed: {reason}", level=logging.ERROR)
