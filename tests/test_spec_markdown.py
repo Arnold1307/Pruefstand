@@ -110,6 +110,24 @@ class MarkdownSpecTests(unittest.TestCase):
         self.assertIs(spec.criteria[0].critical, True)
         self.assertIs(spec.criteria[1].critical, False)
 
+    def test_ticket_plan_preserves_review_goal_and_criteria(self):
+        text = _fixture("valid", "ticket-plan-two-items.md").read_text(encoding="utf-8")
+
+        spec = parse_markdown_spec(text)
+
+        self.assertEqual(spec.ticket_id, "SPEC-17")
+        self.assertEqual(spec.intent, "Nutzer können ihr Passwort per E-Mail-Link zurücksetzen.")
+        self.assertEqual([criterion.id for criterion in spec.criteria], ["AK-1", "AK-2"])
+        self.assertIn("innerhalb von 5 Minuten einen Link", spec.criteria[0].description)
+        self.assertIn("keinen Formularzugriff", spec.criteria[1].description)
+
+    def test_invalid_ticket_plans_are_rejected_before_review(self):
+        for fixture in ("ticket-plan-unknown-ak.md", "ticket-plan-cycle.md"):
+            with self.subTest(fixture=fixture):
+                text = _fixture("invalid", fixture).read_text(encoding="utf-8")
+                with self.assertRaisesRegex(SpecError, "TICKET_PLAN_INVALID"):
+                    parse_markdown_spec(text)
+
     def test_draft_is_rejected_as_not_approved(self):
         with self.assertRaisesRegex(SpecError, "NOT_APPROVED"):
             parse_markdown_spec(_document(fields={"state": "draft"}))
