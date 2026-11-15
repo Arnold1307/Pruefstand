@@ -22,9 +22,20 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Checkout shared contracts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Arnold1307/sdlc-contracts
+          ref: 9bf158a5eded00e69dee7edaf4344426941584c2 # sdlc-contracts 2.0.0
+          path: .contracts
+
+      - name: Install package and shared contracts
+        run: python -m pip install ./.contracts/python .
+
       - name: Run test suite
         env:
           PYTHONPATH: src
+          SDLC_CONTRACTS_FIXTURES: ${{ github.workspace }}/.contracts/fixtures/factory-spec
         run: |
           python -m unittest discover -s tests -v
 
