@@ -14,6 +14,7 @@ concurrency:
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       matrix:
         python-version: ['3.12', '3.13']
@@ -45,6 +46,7 @@ jobs:
 
   review:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,12 +119,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PYTHONPATH: src
+          # Untrusted input: pass via env, never interpolate into the script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           python -m pruefstand.agent_cli \
             --diff /tmp/pr.diff \
             --project "${{ github.repository }}" \
             --commit "${{ github.event.pull_request.head.sha }}" \
-            --title "${{ github.event.pull_request.title }}" \
+            --title "$PR_TITLE" \
             --config /tmp/.pruefstand.toml \
             --output /tmp/review-summary.md \
             review
@@ -153,6 +157,7 @@ jobs:
 
   secrets:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -185,6 +190,7 @@ jobs:
 
   sast-semgrep:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     container:
       image: returntocorp/semgrep:1.109.0@sha256:664850c7788f22af8194baab646b3290943f3fec7a00220786496a08f3eb5e34
     steps:
@@ -205,6 +211,7 @@ jobs:
 
   sast-bandit:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -230,6 +237,7 @@ jobs:
 
   deps:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -269,6 +277,7 @@ jobs:
     needs: [review]
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: ai-review
     steps:
       - name: Checkout repository
@@ -294,12 +303,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           PYTHONPATH: src
+          # Untrusted input: pass via env, never interpolate into the script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           python -m pruefstand.agent_cli \
             --diff /tmp/pr.diff \
             --project "${{ github.repository }}" \
             --commit "${{ github.event.pull_request.head.sha }}" \
-            --title "${{ github.event.pull_request.title }}" \
+            --title "$PR_TITLE" \
             --config /tmp/.pruefstand.toml \
             --output /tmp/ai-review-summary.md \
             review
@@ -314,6 +325,7 @@ jobs:
 
   action-dogfood:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
