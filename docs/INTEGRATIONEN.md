@@ -124,7 +124,7 @@ Secrets geprüft (Gesamtgrenze 100 000 Zeichen).
 
 | Quelle | Variablen | Zugriff |
 | --- | --- | --- |
-| OpenWiki (lokal) | `PRUEFSTAND_OPENWIKI_DIR` | Markdown-Dateien, keine Symlinks |
+| Code-Wiki (lokal, `wiki/`) | `PRUEFSTAND_WIKI_DIR` | Markdown-Dateien, keine Symlinks |
 | Company Skill Platform | `PRUEFSTAND_SKILL_PLATFORM_URL`, `PRUEFSTAND_SKILL_PLATFORM_TOKEN` | nur `/api/skills/search` |
 | company-mcp | `PRUEFSTAND_COMPANY_MCP_URL`, `PRUEFSTAND_COMPANY_MCP_TOKEN` | nur `skill_search` und `load_skill` |
 
@@ -169,7 +169,7 @@ Es gibt keinen Wiederholungsversuch; die Datei in `out/events/` ist die Grundlag
 
 - `python -m pruefstand.handoff_cli bericht.json --output handoff.json` verpackt
   einen Bericht im Vertrag `sdlc-contracts/schemas/agent-handoff.schema.json`
-  (menschlicher Review erforderlich). Für ACTOR/Flightdeck gibt es noch keinen
+  (menschlicher Review erforderlich). Für ACTOR gibt es noch keinen
   geprüften Empfängervertrag; das Artefakt wird nicht zugestellt.
   Ist `--deliver-url`, `--actor-url` oder `PRUEFSTAND_ACTOR_URL` gesetzt und
   das Dienst-Token vorhanden, geht dasselbe Artefakt per POST hinaus;

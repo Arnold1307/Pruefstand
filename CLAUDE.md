@@ -7,7 +7,7 @@ Read-only-Version 1.0.0 einer KI-Prüfpipeline für Merge Requests nach dem Befe
 - `src/pruefstand/agent_cli.py`, `agent.py` – Befehle `review`, `describe`, `improve`, `ask`, `update_changelog`, `compliance`, `help`; `tools/` – ein Werkzeug je Befehl, gemeinsame Gates in `tools/base.py`
 - `settings/configuration.toml`, `settings/prompts.toml` – Standardwerte und Prompts; überschreibbar über `.pruefstand.toml`/`--config` und `--abschnitt.schluessel=wert`, nur bekannte Schlüssel (`config.py`)
 - `pr_processing.py` (Diff-Parser, `__new hunk__`-Format, Kompression), `git_providers.py` (nur lesend: GitLab, Diff-Datei, lokales Git mit gehärteten Aufrufen), `ai_handler.py` (OpenAI-kompatibel inkl. OpenRouter, `--record`/`--replay`), `markdown.py`
-- `diff_scan.py` (Secret-Heuristiken), `report.py` (Berichtsvalidierung), `integrations.py` (GitLab-, Skill-Platform-, company-mcp-, OpenWiki-Adapter, v0.3-Prüfweg), weitere CLIs
+- `diff_scan.py` (Secret-Heuristiken), `report.py` (Berichtsvalidierung), `integrations.py` (GitLab-, Skill-Platform-, company-mcp-, Wiki-Adapter, v0.3-Prüfweg), weitere CLIs
 - `spec.py`, `spec_cli.py` – factory-spec/v1 als Review-Maßstab (`--spec`, `pruefstand-spec check`); Vertrag in `docs/SPEC.md`
 - `sdlc-contracts/schemas/report.schema.json` – Berichtsvertrag, Schema-Version 2 (`rule_id` Pflicht, `evidence` immer String)
 - `eval/cases/` – 10 synthetische Smoke-Fälle; `eval/regression/` – Format, Runner (`--engine agent`) und Scorer; `examples/` – Beispielbericht, Konfiguration, Checkliste, Smoke-Diffs
@@ -40,4 +40,4 @@ Unter PowerShell `$env:PYTHONPATH = "src"` setzen; ohne lokales Python im gepinn
 
 ## Bezug zu anderen Projekten
 
-Pontix hat mit dem Label `ai-review` bereits ein KI-Review für GitLab-MRs. Prüfstand soll Befunde künftig an Flightdeck/ACTOR zurückmelden und Team-Regeln aus der Skill-Plattform und OpenWiki als Prüfkontext nutzen (siehe `TODO.md` und `MVP_DECISION.md`).
+Pontix hat mit dem Label `ai-review` bereits ein KI-Review für GitLab-MRs. Prüfstand soll Befunde künftig an ACTOR zurückmelden und Team-Regeln aus company-mcp und Wissen aus company-brain als Prüfkontext nutzen (siehe `TODO.md` und `MVP_DECISION.md`).
