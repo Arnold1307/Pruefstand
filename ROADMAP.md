@@ -97,7 +97,7 @@ flowchart LR
 
 ### P1 – Betriebs- und Rückkanalverträge schließen
 
-1. **Receiver-Vertrag mit ACTOR / Flightdeck:** Versioniertes Übergabeschema für Befunde und Handoff-Artefakte mit Idempotenz und Auditpfad vereinbaren.
+1. **Receiver-Vertrag mit ACTOR:** Versioniertes Übergabeschema für Befunde und Handoff-Artefakte mit Idempotenz und Auditpfad vereinbaren.
 2. **Receiver-Vertrag mit Skill-Plattform:** Format für wiederkehrende Regelvorschläge definieren; menschliche Freigabe vor Aktivierung erzwingen.
 3. **CI-Betriebskanal:** Strukturierte Metadaten für CI-Fehler, Timeouts und Modellverweigerungen definieren.
 

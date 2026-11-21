@@ -160,7 +160,7 @@ src/pruefstand/
   git_providers.py           GitLab, Diff-Datei, lokales Git – nur lesend
   ai_handler.py              OpenAI-kompatibler Client, Record/Replay
   diff_scan.py, report.py    Secret-Heuristik, Berichtsvertrag v2
-  integrations.py            GitLab-, Skill-Platform-, company-mcp-, OpenWiki-Adapter
+  integrations.py            GitLab-, Skill-Platform-, company-mcp-, Wiki-Adapter
 sdlc-contracts/schemas/     JSON-Verträge (Bericht, Handoff, Feedback), Geschwisterrepo
 eval/                        Smoke-Eval und Regressionseval-Format
 examples/                    Beispielbericht, Konfiguration, Checkliste, Smoke-Diffs

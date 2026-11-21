@@ -137,7 +137,7 @@ PR-Agent-Befehlsmodell auf Basis der v0.3-Bausteine; weiterhin read-only.
 
 ### Added
 - Opt-in-Adapter: GitLab-MR-Diffs (read-only), OpenAI-kompatibles Modell,
-  Company Skill Platform, company-mcp, OpenWiki.
+  Company Skill Platform, company-mcp, lokales Code-Wiki (`wiki/`).
 - Agenten-Handoff-Artefakt, Feedback-Export der Review-Oberfläche,
   Regelvorschläge, Regressionseval-Format mit Runner und Scorer, SBOM-Erzeugung,
   Security-/Compliance-Evidenzregister.
