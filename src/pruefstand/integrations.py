@@ -492,11 +492,11 @@ class SkillPlatformClient:
         return rules
 
 
-def load_openwiki_context(root: Path, *, limit_chars: int = MAX_CONTEXT_CHARS) -> list[dict[str, str]]:
-    """Read bounded Markdown context from an OpenWiki checkout, without following symlinks."""
+def load_wiki_context(root: Path, *, limit_chars: int = MAX_CONTEXT_CHARS) -> list[dict[str, str]]:
+    """Read bounded Markdown context from a local code-wiki checkout (``wiki/``), without following symlinks."""
     root = root.resolve()
     if not root.is_dir():
-        raise IntegrationError("OpenWiki context directory is unavailable")
+        raise IntegrationError("wiki context directory is unavailable")
     items = []
     total = 0
     for path in sorted(root.rglob("*.md")):
@@ -565,11 +565,11 @@ def review_with_openai_compatible_model(diff: str, *, project: str, commit_sha: 
 
 
 def configured_context(query: str) -> list[dict[str, str]]:
-    """Load only explicitly configured local OpenWiki and company-mcp context."""
+    """Load only explicitly configured local wiki and company-mcp context."""
     context: list[dict[str, str]] = []
-    wiki = os.getenv("PRUEFSTAND_OPENWIKI_DIR")
+    wiki = os.getenv("PRUEFSTAND_WIKI_DIR")
     if wiki:
-        context.extend(load_openwiki_context(Path(wiki)))
+        context.extend(load_wiki_context(Path(wiki)))
     skill_url = os.getenv("PRUEFSTAND_SKILL_PLATFORM_URL")
     skill_token = os.getenv("PRUEFSTAND_SKILL_PLATFORM_TOKEN")
     if skill_url or skill_token:

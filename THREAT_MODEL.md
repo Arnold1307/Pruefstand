@@ -6,7 +6,7 @@ Stand: 5. November 2026 · Version: 1.2 · Geltungsbereich: Prüfstand 1.0.0 (lo
 
 Der aktuelle Prototyp validiert JSON-Berichte, scannt Unified Diffs lokal nach wenigen Secret-Mustern und zeigt Berichte in einer lokalen Browserseite. Die GitLab-CI führt Tests und den Scanner gegen Merge-Request-Inhalte aus und speichert einen kurzlebigen JSON-Bericht. Alle externen Integrationsadapter sind standardmäßig deaktiviert.
 
-Seit v0.3.0 enthält das Repository optionale Integrationsadapter. Der GitLab-Adapter liest MR-Metadaten und Diffseiten; Skill Platform und company-mcp werden über lesende Endpunkte abgefragt; der OpenWiki-Adapter liest konfigurierte lokale Markdown-Dateien. Der Modelladapter ist nur bei ausdrücklicher Konfiguration aktiv und verlangt HTTPS sowie eine Source-Freigabe. Diese Adapter sind nicht gegen Live-Dienste validiert. Es gibt weiterhin keinen GitLab-Schreibclient und keinen vereinbarten ACTOR-/Flightdeck-Empfangsvertrag; Handoffs und Skill-Regelvorschläge werden nur als lokale Artefakte vorbereitet.
+Seit v0.3.0 enthält das Repository optionale Integrationsadapter. Der GitLab-Adapter liest MR-Metadaten und Diffseiten; Skill Platform und company-mcp werden über lesende Endpunkte abgefragt; der Wiki-Adapter liest konfigurierte lokale Markdown-Dateien. Der Modelladapter ist nur bei ausdrücklicher Konfiguration aktiv und verlangt HTTPS sowie eine Source-Freigabe. Diese Adapter sind nicht gegen Live-Dienste validiert. Es gibt weiterhin keinen GitLab-Schreibclient und keinen vereinbarten ACTOR-Empfangsvertrag; Handoffs und Skill-Regelvorschläge werden nur als lokale Artefakte vorbereitet.
 
 Zu schützen sind Quelltext und mögliche Geheimnisse in Diffs, der Runner und seine Zugangsdaten, die Integrität von Befunden sowie die Verfügbarkeit der Pipeline. Nutzer sollen weder Geheimnisse in Berichten erhalten noch aus einem synthetischen Scanner-Treffer auf bestätigte Ausnutzbarkeit schließen.
 
@@ -31,7 +31,7 @@ Optional v0.3.0 read/review path:
 
 ```text
 GitLab MR API (read-only) → local secret scan ── possible secret → JSON report only
-                                      └─ no indicator + explicit approval → OpenWiki / company-mcp context
+                                      └─ no indicator + explicit approval → wiki / company-mcp context
                                                                             → configured model → validated report
 ```
 
