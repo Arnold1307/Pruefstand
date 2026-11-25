@@ -1,0 +1,29 @@
+# Vorlage für lokale Läufe des Prüfstands (dev). Kopieren nach `env-dev` und ausfüllen:
+#   cp env-dev.example env-dev && set -a; . ./env-dev; set +a
+# `env-dev` steht in .gitignore und darf nie committet werden.
+# CI-Läufe: env-prod.example ausfüllen und als Secrets im GitHub-Environment `prod` hinterlegen.
+
+# KI-Prüfung (optional lokal; ohne Schlüssel bleibt sie aus)
+PRUEFSTAND_LLM_ENABLED=false
+PRUEFSTAND_LLM_API_KEY=
+PRUEFSTAND_LLM_OPENROUTER_ZDR=true
+
+# Git-Anbieter für lokale Diffs und MRs (optional)
+PRUEFSTAND_GITHUB_API_URL=https://api.github.com
+PRUEFSTAND_GITHUB_TOKEN=
+PRUEFSTAND_GITLAB_URL=https://gitlab.com
+PRUEFSTAND_GITLAB_TOKEN=
+
+# Plattformen (optional; leer = aus)
+PRUEFSTAND_ACTOR_URL=
+PRUEFSTAND_ACTOR_TOKEN=
+PRUEFSTAND_COMPANY_MCP_URL=
+PRUEFSTAND_COMPANY_MCP_TOKEN=
+PRUEFSTAND_SKILL_PLATFORM_URL=
+PRUEFSTAND_SKILL_PLATFORM_TOKEN=
+
+# Pfade und Freigabelisten
+PRUEFSTAND_WIKI_DIR=wiki
+PRUEFSTAND_COMPLIANCE_FILE=
+PRUEFSTAND_GITHUB_ALLOWED_HOSTS=api.github.com
+PRUEFSTAND_CONTEXT_ALLOWED_HOSTS=
