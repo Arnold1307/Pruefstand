@@ -11,3 +11,7 @@ pruefstand-change.md
 *.egg-info/
 build/
 dist/
+
+# Ausgefüllte Umgebungsdateien (Vorlagen: env-dev.example, env-prod.example)
+env-dev
+env-prod
