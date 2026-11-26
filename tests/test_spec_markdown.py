@@ -1,4 +1,5 @@
 import contextlib
+import importlib.resources
 import io
 import os
 import tempfile
@@ -10,8 +11,22 @@ from sdlc_contracts.checksum import digest_of_body
 from pruefstand.spec import SpecError, load_spec, parse_markdown_spec, parse_spec, spec_context_item, summary
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE_DIR = Path(os.environ.get("SDLC_CONTRACTS_FIXTURES")
-                   or ROOT.parent / "sdlc-contracts" / "fixtures" / "factory-spec")
+
+
+def _resolve_fixture_dir() -> Path:
+    env_dir = os.environ.get("SDLC_CONTRACTS_FIXTURES")
+    if env_dir:
+        return Path(env_dir)
+    sibling = ROOT.parent / "sdlc-contracts" / "fixtures" / "factory-spec"
+    if sibling.is_dir():
+        return sibling
+    packaged = Path(str(importlib.resources.files("sdlc_contracts").joinpath("fixtures", "factory-spec")))
+    if packaged.is_dir():
+        return packaged
+    return sibling
+
+
+FIXTURE_DIR = _resolve_fixture_dir()
 
 BODY = """## Ziel
 
