@@ -1,0 +1,23 @@
+# Vorlage für die CI des Prüfstands (prod). Die Werte liegen als Secrets/Variablen im GitHub-Environment `prod`.
+# Kein Wert gehört in dieses Repository.
+# Legende: [Secret] = geheim, [Variable] = nicht geheim, [optional] = leer lassen, wenn nicht genutzt.
+
+PRUEFSTAND_LLM_ENABLED=true           # [Variable]
+PRUEFSTAND_LLM_API_KEY=               # [Secret] Pflicht, wenn LLM_ENABLED=true (OpenRouter)
+PRUEFSTAND_LLM_OPENROUTER_ZDR=true    # [Variable]
+
+PRUEFSTAND_GITHUB_API_URL=https://api.github.com   # [Variable]
+PRUEFSTAND_GITHUB_TOKEN=              # [Secret] optional, Standard-GITHUB_TOKEN der Action reicht für PR-Läufe
+PRUEFSTAND_GITLAB_URL=                # [Variable] optional
+PRUEFSTAND_GITLAB_TOKEN=              # [Secret] optional
+
+PRUEFSTAND_ACTOR_URL=                 # [Variable] optional
+PRUEFSTAND_ACTOR_TOKEN=               # [Secret] optional
+PRUEFSTAND_COMPANY_MCP_URL=           # [Variable] optional
+PRUEFSTAND_COMPANY_MCP_TOKEN=         # [Secret] optional
+PRUEFSTAND_SKILL_PLATFORM_URL=        # [Variable] optional
+PRUEFSTAND_SKILL_PLATFORM_TOKEN=      # [Secret] optional
+
+PRUEFSTAND_WIKI_DIR=wiki              # [Variable]
+PRUEFSTAND_GITHUB_ALLOWED_HOSTS=api.github.com   # [Variable]
+PRUEFSTAND_CONTEXT_ALLOWED_HOSTS=     # [Variable] optional
