@@ -10,12 +10,12 @@ Lokale Pruef-Fixtures fuer Diff-Review, Secret-Stopp und Regelentwurf. Keine Dat
 mvn -f data-init/pom.xml spring-boot:run
 ```
 
-Standard ist ../../data-init: der Ordner data-init neben dem Projekt, ohne fuehrenden Punkt.
+Standard ist ../../data-init/Pipeline: eigener Ordner je Projekt unter data-init neben den Projekten, ohne fuehrenden Punkt.
 
 Anderes Zielverzeichnis:
 
 ```text
-mvn -f data-init/pom.xml spring-boot:run -Dspring-boot.run.arguments=--data-init.dir=../../data-init
+mvn -f data-init/pom.xml spring-boot:run -Dspring-boot.run.arguments=--data-init.dir=../../data-init/Pipeline
 ```
 
 Ein zweiter Start auf dasselbe Verzeichnis schreibt dieselben Benutzer- und Szenario-Identitaeten neu. Die Profile `prod`, `production` und `kubernetes` werden abgelehnt.
