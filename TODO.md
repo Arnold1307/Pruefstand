@@ -30,9 +30,10 @@ Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festge
 - [ ] Team-Regeln aus der Skill-Plattform und Wissen aus company-brain als Prüfkontext einbinden, z. B. „Zahlungsdaten nie loggen“.
   - Vorbereitet: lesender Adapter für die Company Skill Platform (`/api/skills/search`), company-mcp-MCP (`skill_search`/`load_skill`) und lokaler Wiki-Markdown-Leser (`PRUEFSTAND_WIKI_DIR`, Ordner `wiki/` aus company-brain-Konvention).
   - Offen: URL, Tenant/Projekt, Token und Wiki-Verzeichnis sicher konfigurieren und gegen die echten Dienste vertraglich prüfen.
-- [ ] Wiederkehrende Befunde als Regelvorschlag an die Skill-Plattform übergeben.
-  - Vorbereitet: `pruefstand-rule-proposals` erstellt Entwürfe ab Vorkommen über mehrere Projekte.
-  - Offen: Skill-Plattform bietet im vorliegenden Vertrag keinen geprüften Vorschlags-Receiver; bis dahin nur menschlich geprüfte Exportdateien.
+- [x] Wiederkehrende Befunde als Regelvorschlag an company-mcp übergeben.
+  - `pruefstand-rule-proposals` erstellt Entwürfe ab Vorkommen über mehrere Projekte und schreibt sie lokal.
+  - `pruefstand-submit-proposals` sendet geprüfte Entwürfe opt-in an `POST /api/v1/rule-proposals` (`proposal_submit.py`). Ohne Token oder URL bleibt die Übergabe lokal.
+  - Offen: URL, Tenant und Token gegen den echten company-mcp-Dienst setzen und den Live-Lauf prüfen.
 
 ## 3. Sicherheits- und Compliance-Schicht
 
