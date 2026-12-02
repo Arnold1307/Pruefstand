@@ -31,6 +31,7 @@ pruefstand-agent = "pruefstand.agent_cli:main"
 pruefstand-spec = "pruefstand.spec_cli:main"
 pruefstand-action = "pruefstand.action_runner:main"
 pruefstand-replay = "pruefstand.replay:main"
+pruefstand-brain-review = "pruefstand.brain_review:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

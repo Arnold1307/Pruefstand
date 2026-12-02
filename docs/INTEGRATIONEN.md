@@ -133,8 +133,24 @@ kommagetrennte Liste exakter Hostnamen enthalten (ohne Schema/Port), z. B.
 `skills.example,mcp.example`. Nicht öffentliche IP-Adressen und lokale Hostnamen
 werden abgewiesen; Redirects werden nicht verfolgt und Antworten sind auf 5 MB
 begrenzt. HTTP-403- und Timeout-Fehler werden als Integrationsfehler gemeldet;
-Zugangsdaten und Antwortinhalte werden dabei nicht ausgegeben. Die Allowlist
-ist eine administrative Vertrauensgrenze und ersetzt keine Netzsegmentierung.
+Zugangsdaten und Antwortinhalte werden dabei nicht ausgegeben. Die Allowlist ist eine administrative Vertrauensgrenze und ersetzt keine Netzsegmentierung.
+
+## company-brain (Merge-Request-Review)
+
+Wenn `COMPANY_BRAIN_URL` und `COMPANY_BRAIN_TOKEN` gesetzt sind (sonst bleibt die Integration aus), prüft Prüfstand den Unified Diff fail-closed gegen `POST /api/reviews/merge-request` mit dem Header `X-Company-Brain-Token`:
+
+| Variable | Bedeutung |
+| --- | --- |
+| `COMPANY_BRAIN_URL` | Basis-URL von company-brain (HTTPS; Klartext-HTTP nur für Loopback `localhost`/`127.0.0.1`/`::1`) |
+| `COMPANY_BRAIN_TOKEN` | Dienst-Token für `X-Company-Brain-Token` (nie in CLI-Argumenten oder Berichten) |
+| `COMPANY_BRAIN_SPEC_REFS` | optionale kommagetrennte Spec-Pfade für `action_runner` |
+| `COMPANY_BRAIN_TIMEOUT_SECONDS` | HTTP-Timeout in Sekunden (Standard: `30`) |
+
+Sicherheits- und Vertragsregeln (`pruefstand.brain_review`):
+- **Lokaler Fail-Closed-Guard vor jedem HTTP-Aufruf**: leere Diffs (`DIFF_REQUIRED`), Diffs über 200 000 Zeichen (`DIFF_TOO_LARGE`) und Diffs/Metadaten mit Secret-Mustern inkl. GitLab-PATs (`SECRET`) werden sofort abgewiesen, ohne Daten zu übertragen.
+- **Kein Redirect-Token-Leak**: `_NoRedirect` folgt keinen 3xx-Weiterleitungen; Link-Local-Adressen und Userinfo in der URL werden abgewiesen; Tokens werden aus Fehlern entfernt.
+- **Standalone-CLI**: `python -m pruefstand.brain_review --diff-file changes.diff --project gruppe/projekt --output decision.json --findings-output report.json` (Exit `0` = `ok: true`, Exit `2` = blockiert, Exit `3` = Konfigurations-/Eingabefehler).
+- **Opt-in in `integrated_cli` und `action_runner`**: Sind beide Variablen gesetzt, fließen `brain_reasons_to_findings` als Schema-v2-Befunde (`rule_id = COMPANY-BRAIN-<CODE>`) in den Bericht ein; bei `ok: false` setzt `action_runner` `gate-passed=false` und bricht fail-closed ab.
 
 ## Ereignis `review.completed` (sdlc-event/v1)
 

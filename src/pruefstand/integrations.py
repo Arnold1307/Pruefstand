@@ -15,9 +15,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from . import __version__
+from .brain_review import (
+    BrainReviewConfig,
+    BrainReviewError,
+    brain_reasons_to_findings,
+    review_merge_request,
+)
 from .diff_scan import contains_secret_indicators, scan_unified_diff
 from .pr_processing import added_locations
 from .report import ReportError, validate_report
@@ -585,31 +591,112 @@ def configured_context(query: str) -> list[dict[str, str]]:
     return context
 
 
-def run_configured_review(diff: str, *, project: str, commit_sha: str,
-                          rule_version: str = "prototype-1") -> dict[str, Any]:
-    """Use the local scanner first; external model access is opt-in and secret-gated."""
+def _merge_brain_review(
+    report: dict[str, Any],
+    diff: str,
+    *,
+    project: str,
+    merge_request_iid: int | None = None,
+    title: str = "",
+    source_branch: str = "",
+    target_branch: str = "",
+    spec_refs: Sequence[str] = (),
+) -> dict[str, Any]:
+    try:
+        brain_cfg = BrainReviewConfig.from_env()
+    except BrainReviewError as exc:
+        raise IntegrationError(str(exc)) from exc
+    if brain_cfg is None:
+        return report
+    brain_result = review_merge_request(
+        brain_cfg,
+        project=project,
+        diff=diff,
+        merge_request_iid=merge_request_iid,
+        title=title,
+        source_branch=source_branch,
+        target_branch=target_branch,
+        spec_refs=spec_refs,
+    )
+    if brain_result.get("ok") is True:
+        return report
+    combined = dict(report)
+    combined["findings"] = [*report.get("findings", []), *brain_reasons_to_findings(brain_result)]
+    return validate_report(combined)
+
+
+def run_configured_review(
+    diff: str,
+    *,
+    project: str,
+    commit_sha: str,
+    rule_version: str = "prototype-1",
+    merge_request_iid: int | None = None,
+    title: str = "",
+    source_branch: str = "",
+    target_branch: str = "",
+    spec_refs: Sequence[str] = (),
+) -> dict[str, Any]:
+    """Use the local scanner first; external model access and company-brain are opt-in and secret-gated."""
     scanned = scan_unified_diff(diff, project=project, commit_sha=commit_sha, rule_version=rule_version)
     if os.getenv("PRUEFSTAND_LLM_ENABLED", "").lower() not in {"1", "true", "yes"}:
-        return scanned
+        return _merge_brain_review(
+            scanned,
+            diff,
+            project=project,
+            merge_request_iid=merge_request_iid,
+            title=title,
+            source_branch=source_branch,
+            target_branch=target_branch,
+            spec_refs=spec_refs,
+        )
     if os.getenv("PRUEFSTAND_LLM_ALLOW_SOURCE", "").lower() not in {"1", "true", "yes"}:
         raise IntegrationError("model review requires explicit source-code processing authorization")
     if scanned["findings"] or contains_secret_indicators(diff):
         # Keep the deterministic redacted result, but do not upload source/context.
-        return scanned
+        return _merge_brain_review(
+            scanned,
+            diff,
+            project=project,
+            merge_request_iid=merge_request_iid,
+            title=title,
+            source_branch=source_branch,
+            target_branch=target_branch,
+            spec_refs=spec_refs,
+        )
     base, key, model = (os.getenv(name, "") for name in
                         ("PRUEFSTAND_LLM_BASE_URL", "PRUEFSTAND_LLM_API_KEY", "PRUEFSTAND_LLM_MODEL"))
     if not base or not key or not model:
         raise IntegrationError("model URL, key, and model must all be configured")
     context = configured_context(f"{project} review rules")
     if any(contains_secret_indicators(item.get("text", "")) for item in context):
-        return scanned
-    return review_with_openai_compatible_model(diff, project=project, commit_sha=commit_sha,
-                                                rule_version=rule_version, context=context,
-                                                base_url=base, api_key=key, model=model)
+        return _merge_brain_review(
+            scanned,
+            diff,
+            project=project,
+            merge_request_iid=merge_request_iid,
+            title=title,
+            source_branch=source_branch,
+            target_branch=target_branch,
+            spec_refs=spec_refs,
+        )
+    model_report = review_with_openai_compatible_model(diff, project=project, commit_sha=commit_sha,
+                                                        rule_version=rule_version, context=context,
+                                                        base_url=base, api_key=key, model=model)
+    return _merge_brain_review(
+        model_report,
+        diff,
+        project=project,
+        merge_request_iid=merge_request_iid,
+        title=title,
+        source_branch=source_branch,
+        target_branch=target_branch,
+        spec_refs=spec_refs,
+    )
 
 
-def fetch_configured_mr() -> tuple[str, str, str]:
-    """Fetch a configured MR and return its diff, GitLab project path, and SHA."""
+def fetch_configured_mr_context() -> dict[str, Any]:
+    """Fetch a configured GitLab MR snapshot including title and branches."""
     base = os.getenv("PRUEFSTAND_GITLAB_URL", "")
     project = os.getenv("PRUEFSTAND_GITLAB_PROJECT", "")
     iid = os.getenv("PRUEFSTAND_GITLAB_MR_IID", "")
@@ -620,5 +707,19 @@ def fetch_configured_mr() -> tuple[str, str, str]:
         job_token = bool(token)
     if not all((base, project, iid, token)):
         raise IntegrationError("GitLab URL, project, MR IID, and read-only token must be configured")
-    diff, sha = fetch_gitlab_mr_diff(base, project, iid, token, job_token=job_token)
-    return diff, project, sha
+    snapshot = fetch_gitlab_mr(base, project, iid, token, job_token=job_token)
+    return {
+        "diff": snapshot["diff"],
+        "project": project,
+        "commit_sha": snapshot["sha"],
+        "merge_request_iid": int(iid),
+        "title": snapshot.get("title", ""),
+        "source_branch": snapshot.get("source_branch", ""),
+        "target_branch": snapshot.get("target_branch", ""),
+    }
+
+
+def fetch_configured_mr() -> tuple[str, str, str]:
+    """Fetch a configured MR and return its diff, GitLab project path, and SHA."""
+    snapshot = fetch_configured_mr_context()
+    return snapshot["diff"], snapshot["project"], snapshot["commit_sha"]

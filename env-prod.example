@@ -17,6 +17,9 @@ PRUEFSTAND_COMPANY_MCP_URL=           # [Variable] optional
 PRUEFSTAND_COMPANY_MCP_TOKEN=         # [Secret] optional
 PRUEFSTAND_SKILL_PLATFORM_URL=        # [Variable] optional
 PRUEFSTAND_SKILL_PLATFORM_TOKEN=      # [Secret] optional
+COMPANY_BRAIN_URL=                    # [Variable] optional (HTTPS Basis-URL von company-brain)
+COMPANY_BRAIN_TOKEN=                  # [Secret] Pflicht, wenn COMPANY_BRAIN_URL gesetzt ist (X-Company-Brain-Token)
+COMPANY_BRAIN_SPEC_REFS=              # [Variable] optional, kommagetrennte Spec-Pfade
 
 PRUEFSTAND_WIKI_DIR=wiki              # [Variable]
 PRUEFSTAND_GITHUB_ALLOWED_HOSTS=api.github.com   # [Variable]
