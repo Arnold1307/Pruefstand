@@ -24,7 +24,7 @@ from typing import Any, Mapping, Sequence
 
 from .diff_scan import contains_secret_indicators
 from .report import MAX_FINDINGS, MAX_TEXT, validate_report
-from .telemetry import current_traceparent, parse_traceparent
+from .telemetry import cli_span, current_traceparent, parse_traceparent
 
 MAX_DIFF_CHARS = 200_000
 MAX_HTTP_BYTES = 5_000_000
@@ -450,16 +450,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"pruefstand-brain-review: {exc}", file=sys.stderr)
         return 3
 
-    result = review_merge_request(
-        config,
-        project=project,
-        diff=diff_text,
-        merge_request_iid=args.mr_iid,
-        title=args.title,
-        source_branch=args.source_branch,
-        target_branch=args.target_branch,
-        spec_refs=args.spec_ref,
-    )
+    with cli_span("pruefstand-brain-review"):
+        result = review_merge_request(
+            config,
+            project=project,
+            diff=diff_text,
+            merge_request_iid=args.mr_iid,
+            title=args.title,
+            source_branch=args.source_branch,
+            target_branch=args.target_branch,
+            spec_refs=args.spec_ref,
+        )
 
     if args.output is not None:
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

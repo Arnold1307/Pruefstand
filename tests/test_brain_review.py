@@ -357,6 +357,35 @@ class BrainReviewClientTests(unittest.TestCase):
                 self.assertEqual(exit_code, 1)
                 self.assertIn("gate-passed=false", gh_out.read_text(encoding="utf-8"))
 
+    def test_cli_propagates_traceparent_header_to_company_brain(self):
+        diff = "--- a/f.py\n+++ b/f.py\n@@ -0,0 +1 @@\n+x = 1\n"
+
+        def ok_brain(path, headers, raw):
+            return (
+                200,
+                {"Content-Type": "application/json"},
+                json.dumps({"ok": True, "reasons": [], "checkedSpecs": []}).encode("utf-8"),
+            )
+
+        with _RecordingServer(ok_brain) as (url, requests_log), tempfile.TemporaryDirectory() as tmpdir:
+            diff_file = Path(tmpdir) / "mr.diff"
+            diff_file.write_text(diff, encoding="utf-8")
+            with patch.dict(
+                os.environ,
+                {
+                    "COMPANY_BRAIN_URL": url,
+                    "COMPANY_BRAIN_TOKEN": "tok",
+                    "TRACEPARENT": "00-" + "e" * 32 + "-" + "f" * 16 + "-01",
+                },
+                clear=True,
+            ):
+                exit_code = main(["--diff-file", str(diff_file), "--project", "org/app"])
+            self.assertEqual(exit_code, 0)
+            self.assertRegex(
+                requests_log[0]["headers"].get("traceparent", ""),
+                r"^00-" + "e" * 32 + r"-[0-9a-f]{16}-01$",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
