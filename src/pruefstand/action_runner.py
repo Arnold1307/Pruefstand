@@ -15,6 +15,12 @@ from pathlib import Path
 from typing import Any
 
 from .arch_check import check_architecture
+from .brain_review import (
+    BrainReviewConfig,
+    BrainReviewError,
+    brain_reasons_to_findings,
+    review_merge_request,
+)
 from .change_doc import render_change_doc
 from .config import load_settings
 from .diff_scan import scan_unified_diff
@@ -146,6 +152,49 @@ def run_action(
         except Exception as exc:
             sys.stderr.write(f"Notice: spec coverage check skipped or failed: {exc}\n")
 
+    # 4b. Optional company-brain Merge-Request Review (fail-closed when configured)
+    brain_result: dict[str, Any] | None = None
+    brain_blocked = False
+    brain_gate_reasons: list[str] = []
+    try:
+        brain_cfg = BrainReviewConfig.from_env(env_vars)
+    except BrainReviewError as exc:
+        brain_cfg = None
+        brain_blocked = True
+        err_result = {
+            "ok": False,
+            "reasons": [{"code": "BRAIN_CONFIG_INVALID", "summary": str(exc), "specPath": "", "quote": ""}],
+            "checkedSpecs": [],
+        }
+        brain_result = err_result
+        report.setdefault("findings", []).extend(brain_reasons_to_findings(err_result))
+        brain_gate_reasons.append(f"company-brain: {exc}")
+
+    if brain_cfg is not None:
+        raw_iid = (env_vars.get("GITHUB_PR_NUMBER") or env_vars.get("PRUEFSTAND_GITLAB_MR_IID") or "").strip()
+        if not raw_iid:
+            ref_match = re.match(r"^refs/pull/(\d+)/", env_vars.get("GITHUB_REF", ""))
+            raw_iid = ref_match.group(1) if ref_match else ""
+        mr_iid = int(raw_iid) if raw_iid.isdigit() else None
+        spec_refs = [s.strip() for s in env_vars.get("COMPANY_BRAIN_SPEC_REFS", "").split(",") if s.strip()]
+        brain_result = review_merge_request(
+            brain_cfg,
+            project=project,
+            diff=diff_content,
+            merge_request_iid=mr_iid,
+            title=env_vars.get("GITHUB_EVENT_PULL_REQUEST_TITLE", ""),
+            source_branch=env_vars.get("GITHUB_HEAD_REF", ""),
+            target_branch=base_ref,
+            spec_refs=spec_refs,
+        )
+        if brain_result.get("ok") is not True:
+            brain_blocked = True
+            report.setdefault("findings", []).extend(brain_reasons_to_findings(brain_result))
+            for reason in brain_result.get("reasons", []):
+                code = str(reason.get("code") or "REVIEW_BLOCKED")
+                summary = str(reason.get("summary") or "Blocked by company-brain")
+                brain_gate_reasons.append(f"company-brain {code}: {summary}")
+
     # 5. Evaluate Gate Policy
     policy = {
         "block_on_categories": ["security"],
@@ -153,6 +202,8 @@ def run_action(
         "require_evidence": True,
     }
     gate_result = evaluate_gate(report.get("findings", []), policy)
+    gate_passed = gate_result.passed and not brain_blocked
+    gate_reasons = [*gate_result.reasons, *brain_gate_reasons]
 
     # 6. Save Reports
     sarif_dict = report_to_sarif(report)
@@ -196,15 +247,23 @@ def run_action(
 
     # 9. Step Summary
     if step_summary_flag and step_summary_file:
-        status_badge = "✅ **Gate Passed**" if gate_result.passed else "❌ **Gate Failed**"
+        status_badge = "✅ **Gate Passed**" if gate_passed else "❌ **Gate Failed**"
         summary_sections = [
             f"## Prüfstand Code Review & Security Gate ({status_badge})\n",
             f"- **Findings:** {len(report.get('findings', []))}",
-            f"- **Gate Policy:** {'Passed' if gate_result.passed else 'Failed'}",
+            f"- **Gate Policy:** {'Passed' if gate_passed else 'Failed'}",
         ]
-        if gate_result.reasons:
-            summary_sections.append(f"- **Gate Reasons:** {', '.join(gate_result.reasons)}")
+        if gate_reasons:
+            summary_sections.append(f"- **Gate Reasons:** {', '.join(gate_reasons)}")
         summary_sections.append("\n---\n")
+
+        if brain_result is not None:
+            brain_status = "OK" if brain_result.get("ok") else "BLOCKED"
+            checked = ", ".join(brain_result.get("checkedSpecs", [])) or "keine"
+            summary_sections.append(
+                f"### company-brain Merge-Request-Review ({brain_status})\n\n"
+                f"- **Geprüfte Specs:** {checked}\n\n---\n"
+            )
 
         if agent_summary_md:
             summary_sections.append(f"### Review Summary\n\n{agent_summary_md}\n\n---\n")
@@ -219,11 +278,11 @@ def run_action(
         "sarif-path": str(Path(sarif_output_val).resolve()),
         "report-path": str(Path(report_output_val).resolve()),
         "change-doc-path": str(Path(change_doc_output_val).resolve()),
-        "gate-passed": "true" if gate_result.passed else "false",
+        "gate-passed": "true" if gate_passed else "false",
     }
     _write_github_output(github_output_file, outputs)
 
-    if fail_flag and not gate_result.passed:
+    if brain_blocked or (fail_flag and not gate_passed):
         sys.stderr.write("Prüfstand Gate Failure: Blocking findings encountered.\n")
         return 1
 

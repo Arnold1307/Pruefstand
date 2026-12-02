@@ -108,7 +108,8 @@ Anbieter-Details, GitLab, Team-Kontext und Rückkanal:
 | `python -m pruefstand.cli` | Bericht gegen den Vertrag prüfen und normalisieren |
 | `python -m pruefstand.eval_cli` | Smoke-Eval (10 synthetische Fälle, Precision/Recall) |
 | `python -m pruefstand.regression_run_cli` / `regression_eval` | gelabelte Regressionsevals erzeugen und bewerten, auch mit `--engine agent` |
-| `python -m pruefstand.integrated_cli` | v0.3-Prüfweg für ein konfiguriertes MR (Bestandsschnittstelle) |
+| `python -m pruefstand.integrated_cli` | v0.3-Prüfweg für ein konfiguriertes MR (inkl. optionalem company-brain-Review) |
+| `python -m pruefstand.brain_review` | eigenständige Spec-Konformitätsprüfung gegen `company-brain` (`POST /api/reviews/merge-request`) |
 | `python -m pruefstand.handoff_cli` | Bericht als Agenten-Übergabeartefakt verpacken (keine Zustellung) |
 | `python -m pruefstand.feedback_cli` | Feedback-Export der Review-Oberfläche prüfen |
 | `python -m pruefstand.proposal_cli` | Regelvorschläge aus wiederkehrenden Befunden (nur Entwurf) |
