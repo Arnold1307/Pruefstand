@@ -15,3 +15,8 @@ dist/
 # Ausgefüllte Umgebungsdateien (Vorlagen: env-dev.example, env-prod.example)
 env-dev
 env-prod
+
+# Täglich erzeugte Replay-Ausgaben (Baseline 2026-11-10.json und latest.json bleiben versioniert)
+eval/replay/out/*.json
+!eval/replay/out/2026-11-10.json
+!eval/replay/out/latest.json
