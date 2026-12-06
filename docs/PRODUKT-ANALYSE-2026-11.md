@@ -1,5 +1,7 @@
 # Prüfstand – Produkt- und Spec-Analyse (November 2026)
 
+> **Hinweis (6. Dezember 2026):** Diese Analyse ist ein Momentbild vom 7. November. Inzwischen: 362 statt 300 Tests, grün; die ACTOR-Zustellung ist im Code gegen den Empfänger abgeglichen (kein Live-Test); `data-init` baut mit Java 25 und Spring Boot 4.2.0. Punkte aus Abschnitt 3.2 (W5) und 4.2 können dadurch veraltet sein.
+
 Stand: 7. November 2026. Grundlage: `MVP_DECISION.md`, `docs/SPEC.md`, `docs/USECASES.md`, `ROADMAP.md`, `TODO.md`, `README.md`, `.github/workflows/pruefstand.yml`, der Code in `src/pruefstand/` und die Tests.
 
 ## 1. Kurzfazit

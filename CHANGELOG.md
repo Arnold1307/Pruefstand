@@ -5,6 +5,9 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Changed
+- Dokumentation an den Stand vom 6. Dezember 2026 angeglichen: Testzahl in `CLAUDE.md` und `README.md` auf 362 (Lauf grün). Die ACTOR-Aussage in `docs/INTEGRATIONEN.md` nennt jetzt den geprüften Empfänger `POST /api/v1/work/agent-handoff` (Code-Abgleich, kein Live-Test). `docs/PRODUKT-ANALYSE-2026-11.md` trägt einen Veraltungshinweis.
+
 ### Added
 - company-brain Merge-Request-Review (`pruefstand.brain_review`, CLI `pruefstand-brain-review`): Sendet Diffs und MR-Metadaten fail-closed über HTTPS (HTTP nur Loopback) an `POST /api/reviews/merge-request` mit Header `X-Company-Brain-Token`, blockiert lokal bei leeren Diffs, > 200 000 Zeichen oder erkannten Secrets vor jedem HTTP-Aufruf, überführt Ablehnungen (`SPEC_CONFLICT`, `NO_MATCHING_KNOWLEDGE`, …) in gültige Schema-v2-Befunde und ist opt-in über `COMPANY_BRAIN_URL` + `COMPANY_BRAIN_TOKEN` in `integrated_cli` und `action_runner` verdrahtet.
 - Die Python-Abhängigkeit akzeptiert jetzt `sdlc-contracts` 2.x. Das optionale `otel`-Extra kann zusammen mit dem lokalen Vertragspaket für den Golden-Path-Trace installiert werden.

@@ -185,8 +185,11 @@ Es gibt keinen Wiederholungsversuch; die Datei in `out/events/` ist die Grundlag
 
 - `python -m pruefstand.handoff_cli bericht.json --output handoff.json` verpackt
   einen Bericht im Vertrag `sdlc-contracts/schemas/agent-handoff.schema.json`
-  (menschlicher Review erforderlich). Für ACTOR gibt es noch keinen
-  geprüften Empfängervertrag; das Artefakt wird nicht zugestellt.
+  (menschlicher Review erforderlich). Das Artefakt wird ohne Zustellungsoptionen
+  nicht versendet. Der ACTOR-Empfänger `POST /api/v1/work/agent-handoff` mit Header
+  `X-Actor-Handoff-Token` ist im Quellcode des Geschwister-Repos ACTOR abgeglichen
+  (Stand 6. Dezember 2026). Ein Live-Test gegen eine Staging-Instanz steht aus;
+  bis dahin gilt die Zustellung als nicht produktiv freigegeben.
   Ist `--deliver-url`, `--actor-url` oder `PRUEFSTAND_ACTOR_URL` gesetzt und
   das Dienst-Token vorhanden, geht dasselbe Artefakt per POST hinaus;
   `handoff_id` bleibt bei gleichen Eingaben stabil. `--expected-head-sha` lehnt abweichende Commits vor dem HTTP-Aufruf
