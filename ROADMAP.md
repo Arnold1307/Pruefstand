@@ -59,7 +59,7 @@ flowchart LR
 ### P0 – Produktvertrag und Grundlagen absichern
 
 1. **MVP-Entscheidung dokumentieren:** [Erledigt] Nutzer, Eingaben, Review-Kategorien, Ausschlussfälle, Datenschutzgrenze, GitLab-Zielversion und Erfolgsschwellen sind in [`MVP_DECISION.md`](MVP_DECISION.md) verbindlich festgelegt.
-2. **Review-Maßstab definieren:** Schnittstelle zu `factory-spec/v1` (aus SpecLab) bzw. Ticket-Akzeptanzkriterien dokumentiert in [`MVP_DECISION.md`](MVP_DECISION.md); ohne Spec können nur syntaktische Heuristiken bewertet werden. Stand 5. November: Der Markdown-Export aus SpecLab wird gelesen (mit Prüfsumme); eine Übergabe aus Pontix ist nicht geprüft.
+2. **Review-Maßstab definieren:** Schnittstelle zu `factory-spec/v1` (aus SpecLab) bzw. Ticket-Akzeptanzkriterien dokumentiert in [`MVP_DECISION.md`](MVP_DECISION.md); ohne Spec können nur syntaktische Heuristiken bewertet werden. Stand 5. November: Der Markdown-Export aus SpecLab wird gelesen (mit Prüfsumme). (Pontix ist seit 12.12.2026 nicht mehr Teil des Portfolios.)
 3. **Daten- und Providerfreigabe:** [Erledigt] Freigabematrix (On-Premise/Loopback vs. EU-Cloud vs. Fork-Ausschluss) in [`MVP_DECISION.md`](MVP_DECISION.md) und [`THREAT_MODEL.md`](THREAT_MODEL.md) definiert.
 4. **Adapter live härten:** [Erledigt]
    - GitLab-Diff-Konsistenz gegen echte Head-Shifts, Paginierungs- und Größenlimits sowie komplexe Diffs (Rename/Delete/Binary) geprüft.

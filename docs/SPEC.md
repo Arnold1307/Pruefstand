@@ -56,7 +56,7 @@ Prüfstand verlangt weder `## Hintergrund` noch die Reihenfolge der Abschnitte. 
 
 ## JSON-Format (veraltet)
 
-Prüfstand liest Spezifikationen im Format `factory-spec/v1` (aus SpecLab/Pontix)
+Prüfstand liest Spezifikationen im Format `factory-spec/v1` (aus SpecLab)
 als **Review-Maßstab**. Die Spec beschreibt, was der Code leisten soll; ohne sie
 kann ein Review nur syntaktische und heuristische Prüfungen durchführen.
 

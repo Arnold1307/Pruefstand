@@ -40,4 +40,4 @@ Unter PowerShell `$env:PYTHONPATH = "src"` setzen; ohne lokales Python im gepinn
 
 ## Bezug zu anderen Projekten
 
-Pontix hat mit dem Label `ai-review` bereits ein KI-Review für GitLab-MRs. Prüfstand soll Befunde künftig an ACTOR zurückmelden und Team-Regeln aus company-mcp und Wissen aus company-brain als Prüfkontext nutzen (siehe `TODO.md` und `MVP_DECISION.md`).
+Prüfstand ist der einzige Review-Weg im SDLC-Portfolio (Pontix wurde am 12.12.2026 entfernt). Prüfstand soll Befunde künftig an ACTOR zurückmelden und Team-Regeln aus company-mcp und Wissen aus company-brain als Prüfkontext nutzen (siehe `TODO.md` und `MVP_DECISION.md`).
