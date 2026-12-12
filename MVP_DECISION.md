@@ -48,7 +48,7 @@ Dieses Dokument legt die verbindlichen Produkt-, Sicherheits- und Schnittstellen
 
 Ohne Spezifikation kann ein Review nur syntaktische Heuristiken prüfen, jedoch nicht die Frage beantworten: *„Setzt der Code die fachliche Anforderung korrekt um?“*
 
-- **Spezifikationsformat:** `factory-spec/v1` (aus SpecLab / Pontix).
+- **Spezifikationsformat:** `factory-spec/v1` (aus SpecLab).
 - **Strukturvertrag:**
   ```json
   {
@@ -123,7 +123,7 @@ Zur Einbindung des Prüfstands in GitHub Actions wurden folgende Architektur- un
 
 | ID | Gegenstand | Verbindliche Entscheidung | Begründung & Schutzmaßnahmen |
 | :--- | :--- | :--- | :--- |
-| **D1** | **Plattform-Erweiterung** | GitHub wird als zweiter nativer Read-Only-Diff-Provider neben GitLab unterstützt (Pontix verbleibt auf GitLab). | Parallele Unterstützung ermöglicht schrittweise Einführung ohne Regressionsrisiko für bestehende GitLab-Workflows. |
+| **D1** | **Plattform-Erweiterung** | GitHub wird als zweiter nativer Read-Only-Diff-Provider neben GitLab unterstützt. | Parallele Unterstützung ermöglicht schrittweise Einführung ohne Regressionsrisiko für bestehende GitLab-Workflows. |
 | **D2** | **Schreibrechte in CI** | **Strikt Read-only.** Keine Schreib-Tokens, keine automatischen PR-Kommentare, keine Labels, keine Check-Run-Schreibzugriffe. | Befunde werden ausschließlich via `$GITHUB_STEP_SUMMARY`, Job-Artefakt (`pruefstand-report.json`, `pruefstand-change.md`) und optionalem SARIF exportiert. Schreibrechte bleiben bis zur Definition eines separaten Receiver-Vertrags und Security-Reviews gesperrt. |
 | **D3** | **Code Scanning & SARIF-Upload** | SARIF-Upload über GitHub Code Scanning ist optional (per Konfiguration/Variable aktivierbar); Standard ist lokales SARIF-Artefakt. | Private Repositories ohne GitHub Advanced Security (GHAS) Lizenz schlagen beim SARIF-Upload fehl; der Prüfstand erzeugt das SARIF immer valide, bricht den Workflow bei fehlendem GHAS aber nicht ab. |
 | **D4** | **Modellanbieter-Freigabe** | Keine unautorisierte Modellnutzung in der GitHub-Pipeline. LLM-Review erfordert explizite Provider-Freigabe gem. Matrix (Abschnitt 5) und separate GitHub Environment mit Reviewer-Gate. | Verhindert Datenabfluss von Quellcode. Für Fork-PRs gilt grundsätzlich: Modellverarbeitung bleibt vollständig deaktiviert. |
