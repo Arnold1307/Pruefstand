@@ -176,10 +176,11 @@ Verhalten:
 
 - URL, Token und Tenant gesetzt, Antwort 2xx: gesendet, keine Datei.
 - Keine URL: keine Übertragung. Das Ereignis wird als `out/events/<event_id>.json` relativ zum Arbeitsverzeichnis geschrieben.
-- URL gesetzt, aber Token oder Tenant fehlt, die URL ist ungültig, der Versand schlägt fehl (HTTP-Fehlerstatus, Verbindungsfehler, Timeout nach 5 s): Datei wird geschrieben, der Fehler wird protokolliert.
+- URL gesetzt, aber Token oder Tenant fehlt oder die URL ist ungültig: Datei wird geschrieben, der Fehler wird protokolliert. `handoff_cli` endet mit Exit 2.
+- URL, Token und Tenant gesetzt, aber der Versand schlägt dreimal fehl (HTTP-Fehlerstatus, Verbindungsfehler, Timeout nach 5 s je Versuch): Datei wird geschrieben, der Fehler wird protokolliert. `handoff_cli` endet mit Exit 2, damit die CI-Stufe fehlschlägt.
 
 In allen Fällen läuft die Prüfung unverändert weiter; Tokens werden nicht protokolliert.
-Es gibt keinen Wiederholungsversuch; die Datei in `out/events/` ist die Grundlage für eine spätere Nachlieferung.
+Vor jedem Lauf sendet `handoff_cli` alle Dateien aus `out/events/` erneut (älteste zuerst), mit je drei Versuchen. Zugestellte Dateien werden gelöscht; nicht zustellbare bleiben liegen und werden im nächsten Lauf erneut versucht. Die Anzahl offener Dateien wird auf stderr gemeldet. Die Nachlieferung funktioniert nur, wenn `out/events/` zwischen den Läufen erhalten bleibt (z. B. als Cache oder Artefakt der CI).
 
 ## Rückkanal und Feedback
 

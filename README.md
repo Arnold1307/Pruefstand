@@ -140,7 +140,7 @@ Modell-Schlüssel geben.
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m unittest discover -s tests -v   # 362 Tests (Stand 6. Dezember 2026), inkl. Frontend-Verträge
+python -m unittest discover -s tests -v   # 373 Tests (Stand 13. Dezember 2026), inkl. Frontend-Verträge
 python -m pruefstand.eval_cli
 ```
 

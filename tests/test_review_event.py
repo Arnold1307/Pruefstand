@@ -13,7 +13,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 from pruefstand import handoff_cli
-from pruefstand.events import build_review_completed_event, emit_review_completed
+from pruefstand.events import (
+    DELIVERY_ATTEMPTS,
+    build_review_completed_event,
+    emit_review_completed,
+    flush_spool,
+)
 from pruefstand.handoff import create_handoff
 
 ENV_KEYS = ("PRUEFSTAND_EVENTS_URL", "PRUEFSTAND_EVENTS_TOKEN", "PRUEFSTAND_TENANT_ID", "PRUEFSTAND_ACTOR_URL")
@@ -72,8 +77,10 @@ class _FakeEventsServer:
     """Loopback-only HTTP stand-in for company-mcp POST /api/v1/events."""
 
     def __init__(self, status):
+        """``status`` is one code for every request, or a list consumed in order (last one repeats)."""
         self.requests = []
         requests = self.requests
+        statuses = list(status) if isinstance(status, (list, tuple)) else [status]
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
@@ -84,8 +91,9 @@ class _FakeEventsServer:
                     "headers": {k.lower(): v for k, v in self.headers.items()},
                     "body": json.loads(body.decode("utf-8")),
                 })
+                code = statuses.pop(0) if len(statuses) > 1 else statuses[0]
                 payload = b"{}"
-                self.send_response(status)
+                self.send_response(code)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
@@ -181,6 +189,9 @@ class ReviewEventFailureTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.events_dir = Path(self._tmp.name) / "out" / "events"
+        delay = patch("pruefstand.events.RETRY_DELAY_SECONDS", 0)
+        delay.start()
+        self.addCleanup(delay.stop)
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -197,8 +208,9 @@ class ReviewEventFailureTests(unittest.TestCase):
             with self.assertLogs("pruefstand.events", level="ERROR") as logs:
                 result = emit_review_completed(REPORT, environ=self._environ(server.url), events_dir=self.events_dir)
 
-        self.assertEqual(len(server.requests), 1)
+        self.assertEqual(len(server.requests), DELIVERY_ATTEMPTS)
         self.assertEqual(result.status, "stored")
+        self.assertTrue(result.configured)
         self.assertTrue(result.path.is_file())
         self.assertEqual(json.loads(result.path.read_text(encoding="utf-8"))["event_id"], result.event_id)
         joined = "\n".join(logs.output)
@@ -212,9 +224,19 @@ class ReviewEventFailureTests(unittest.TestCase):
             )
 
         self.assertEqual(result.status, "stored")
+        self.assertTrue(result.configured)
         self.assertTrue(result.path.is_file())
 
-    def test_review_run_completes_with_503(self):
+    def test_delivery_succeeds_on_second_attempt_without_storing(self):
+        with _FakeEventsServer([503, 201]) as server:
+            result = emit_review_completed(REPORT, environ=self._environ(server.url), events_dir=self.events_dir)
+
+        self.assertEqual(result.status, "sent")
+        self.assertEqual(len(server.requests), 2)
+        self.assertEqual(server.requests[0]["body"]["event_id"], server.requests[1]["body"]["event_id"])
+        self.assertFalse(self.events_dir.exists())
+
+    def test_review_run_fails_when_configured_endpoint_stays_down(self):
         with tempfile.TemporaryDirectory() as work, _FakeEventsServer(503) as server:
             work_path = Path(work)
             report_path = work_path / "report.json"
@@ -233,11 +255,49 @@ class ReviewEventFailureTests(unittest.TestCase):
             finally:
                 os.chdir(previous_cwd)
 
-            self.assertEqual(exit_code, 0)
-            self.assertEqual(len(server.requests), 2)
+            self.assertEqual(exit_code, 2)
+            self.assertEqual(len(server.requests), 2 * DELIVERY_ATTEMPTS)
             self.assertEqual({event["event_type"] for event in stored}, {"review.started", "review.completed"})
             self.assertEqual(len({event["payload"]["run_id"] for event in stored}), 1)
             self.assertEqual(json.loads(output.read_text(encoding="utf-8")), create_handoff(REPORT))
+
+    def test_spool_from_earlier_run_is_resent_and_removed(self):
+        with tempfile.TemporaryDirectory() as work:
+            events_dir = Path(work) / "out" / "events"
+            with patch("pruefstand.events.RETRY_DELAY_SECONDS", 0):
+                first = emit_review_completed(REPORT, environ=self._environ(_closed_port_url()), events_dir=events_dir)
+            self.assertTrue(first.path.is_file())
+
+            with _FakeEventsServer(201) as server:
+                pending = flush_spool(environ=self._environ(server.url), events_dir=events_dir)
+
+            self.assertEqual(pending, 0)
+            self.assertFalse(first.path.exists())
+            self.assertEqual([request["body"]["event_id"] for request in server.requests], [first.event_id])
+
+    def test_spool_stays_when_still_undeliverable(self):
+        with tempfile.TemporaryDirectory() as work:
+            events_dir = Path(work) / "out" / "events"
+            with patch("pruefstand.events.RETRY_DELAY_SECONDS", 0):
+                first = emit_review_completed(REPORT, environ=self._environ(_closed_port_url()), events_dir=events_dir)
+
+            with self.assertLogs("pruefstand.events", level="ERROR"):
+                pending = flush_spool(environ=self._environ(_closed_port_url()), events_dir=events_dir)
+
+            self.assertEqual(pending, 1)
+            self.assertTrue(first.path.is_file())
+
+    def test_flush_without_endpoint_reports_pending_and_sends_nothing(self):
+        with tempfile.TemporaryDirectory() as work:
+            events_dir = Path(work) / "out" / "events"
+            emit_review_completed(REPORT, environ={}, events_dir=events_dir)
+
+            with patch("pruefstand.events.urlopen") as urlopen:
+                pending = flush_spool(environ={}, events_dir=events_dir)
+
+            urlopen.assert_not_called()
+            self.assertEqual(pending, 1)
+            self.assertEqual(len(list(events_dir.glob("*.json"))), 1)
 
     def test_invalid_report_emits_started_and_failed_with_same_run_id(self):
         with tempfile.TemporaryDirectory() as work:

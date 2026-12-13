@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import secrets
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -36,17 +37,24 @@ ENV_TENANT = "PRUEFSTAND_TENANT_ID"
 _SEVERITIES = ("critical", "high", "medium", "low", "info")
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 _TIMEOUT_SECONDS = 5.0
+DELIVERY_ATTEMPTS = 3
+RETRY_DELAY_SECONDS = 1.0
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class EventDelivery:
-    """Outcome of one emit: ``sent``, ``stored`` (file written) or ``lost`` (neither possible)."""
+    """Outcome of one emit: ``sent``, ``stored`` (file written) or ``lost`` (neither possible).
+
+    ``configured`` is True when an events endpoint was set. A configured endpoint whose
+    delivery did not succeed is a failed delivery; the caller decides whether that fails the run.
+    """
 
     status: str
     event_id: str
     path: Path | None
+    configured: bool = False
 
 
 def report_sha256(report: Mapping[str, Any]) -> str:
@@ -147,7 +155,9 @@ def _post(endpoint: str, body: bytes, token: str, tenant: str) -> None:
         pass
 
 
-def _store(event: dict[str, Any], events_dir: Path, *, reason: str, level: int) -> EventDelivery:
+def _store(
+    event: dict[str, Any], events_dir: Path, *, reason: str, level: int, configured: bool
+) -> EventDelivery:
     event_id = event["event_id"]
     path = Path(events_dir) / f"{event_id}.json"
     try:
@@ -155,9 +165,79 @@ def _store(event: dict[str, Any], events_dir: Path, *, reason: str, level: int) 
         path.write_text(json.dumps(event, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except OSError as exc:
         logger.error("%s %s not stored (%s): %s", event['event_type'], event_id, reason, type(exc).__name__)
-        return EventDelivery("lost", event_id, None)
+        return EventDelivery("lost", event_id, None, configured)
     logger.log(level, "%s %s stored at %s (%s)", event['event_type'], event_id, path, reason)
-    return EventDelivery("stored", event_id, path)
+    return EventDelivery("stored", event_id, path, configured)
+
+
+def _delivery_settings(env: Mapping[str, str]) -> tuple[str | None, str | None, str | None, bool]:
+    """Return (endpoint, token, tenant, configured). ``endpoint`` is None when unusable."""
+    url = (env.get(ENV_URL) or "").strip()
+    if not url:
+        return None, None, None, False
+    token = (env.get(ENV_TOKEN) or "").strip()
+    tenant = (env.get(ENV_TENANT) or "").strip()
+    endpoint = _events_endpoint(url)
+    if endpoint is None or not token or not tenant:
+        return None, None, None, True
+    return endpoint, token, tenant, True
+
+
+def _send_with_retries(endpoint: str, body: bytes, token: str, tenant: str, label: str) -> tuple[bool, str]:
+    """Try up to ``DELIVERY_ATTEMPTS`` times. Return (delivered, last_reason)."""
+    reason = "not attempted"
+    for attempt in range(1, DELIVERY_ATTEMPTS + 1):
+        try:
+            _post(endpoint, body, token, tenant)
+        except HTTPError as exc:
+            exc.close()
+            reason = f"HTTP {exc.code}"
+        except (OSError, ValueError) as exc:
+            reason = type(exc).__name__
+        else:
+            logger.info("%s sent (attempt %d)", label, attempt)
+            return True, reason
+        logger.warning("%s attempt %d of %d failed (%s)", label, attempt, DELIVERY_ATTEMPTS, reason)
+        if attempt < DELIVERY_ATTEMPTS:
+            time.sleep(RETRY_DELAY_SECONDS)
+    return False, reason
+
+
+def flush_spool(
+    *, environ: Mapping[str, str] | None = None, events_dir: Path = DEFAULT_EVENTS_DIR
+) -> int:
+    """Resend envelopes stored by earlier runs, oldest first. Delivered files are deleted.
+
+    Returns the number of spool files still pending. Without a configured endpoint nothing
+    is sent and every file counts as pending.
+    """
+    env = os.environ if environ is None else environ
+    directory = Path(events_dir)
+    files = sorted(directory.glob("*.json"), key=lambda p: (p.stat().st_mtime, p.name)) if directory.is_dir() else []
+    if not files:
+        return 0
+    endpoint, token, tenant, _configured = _delivery_settings(env)
+    if endpoint is None:
+        return len(files)
+
+    pending = 0
+    for path in files:
+        try:
+            body = path.read_bytes()
+        except OSError as exc:
+            logger.error("spooled event %s unreadable (%s)", path.name, type(exc).__name__)
+            pending += 1
+            continue
+        delivered, reason = _send_with_retries(endpoint, body, token, tenant, f"spooled event {path.stem}")
+        if delivered:
+            try:
+                path.unlink()
+            except OSError as exc:
+                logger.error("spooled event %s sent but not removed (%s)", path.name, type(exc).__name__)
+        else:
+            logger.error("spooled event %s still not delivered (%s)", path.stem, reason)
+            pending += 1
+    return pending
 
 
 def emit_review_completed(
@@ -193,28 +273,30 @@ def emit_review_failed(
 def _emit_event(event: dict[str, Any], *, environ: Mapping[str, str] | None, events_dir: Path) -> EventDelivery:
     env = os.environ if environ is None else environ
     event_id = event["event_id"]
+    label = f"{event['event_type']} {event_id}"
 
     url = (env.get(ENV_URL) or "").strip()
     if not url:
-        return _store(event, events_dir, reason="no events endpoint configured", level=logging.INFO)
+        return _store(
+            event, events_dir, reason="no events endpoint configured", level=logging.INFO, configured=False
+        )
 
-    token = (env.get(ENV_TOKEN) or "").strip()
-    tenant = (env.get(ENV_TENANT) or "").strip()
-    endpoint = _events_endpoint(url)
-    if endpoint is None or not token or not tenant:
-        return _store(event, events_dir, reason="events endpoint or credentials invalid", level=logging.WARNING)
+    endpoint, token, tenant, _ = _delivery_settings(env)
+    if endpoint is None:
+        return _store(
+            event, events_dir, reason="events endpoint or credentials invalid", level=logging.WARNING, configured=True
+        )
 
     body = json.dumps(event, ensure_ascii=False).encode("utf-8")
-    try:
-        _post(endpoint, body, token, tenant)
-    except HTTPError as exc:
-        exc.close()
-        reason = f"HTTP {exc.code}"
-    except (OSError, ValueError) as exc:
-        reason = type(exc).__name__
-    else:
-        logger.info("%s %s sent", event['event_type'], event_id)
-        return EventDelivery("sent", event_id, None)
+    delivered, reason = _send_with_retries(endpoint, body, token, tenant, label)
+    if delivered:
+        return EventDelivery("sent", event_id, None, True)
 
-    logger.error("%s %s not delivered (%s)", event['event_type'], event_id, reason)
-    return _store(event, events_dir, reason=f"delivery failed: {reason}", level=logging.ERROR)
+    logger.error("%s not delivered after %d attempts (%s)", label, DELIVERY_ATTEMPTS, reason)
+    return _store(
+        event,
+        events_dir,
+        reason=f"delivery failed after {DELIVERY_ATTEMPTS} attempts: {reason}",
+        level=logging.ERROR,
+        configured=True,
+    )
