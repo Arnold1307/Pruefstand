@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 
 from . import handoff as handoff_mod
-from .events import emit_review_completed, emit_review_failed, emit_review_started
+from .events import emit_review_completed, emit_review_failed, emit_review_started, flush_spool
 from .handoff import HandoffDeliveryError, create_handoff, deliver_handoff
 from .report import ReportError
 from .telemetry import cli_span, propagate_trace_on_requests
@@ -51,6 +51,9 @@ def main() -> int:
     handoff = None
     run_id = str(uuid.uuid4())
     with cli_span("pruefstand-handoff"):
+        pending_spool = flush_spool(environ=os.environ)
+        if pending_spool:
+            print(f"pruefstand-handoff: {pending_spool} spooled event(s) still pending", file=sys.stderr)
         emit_review_started(run_id, environ=os.environ)
         try:
             report_data = json.loads(args.report.read_text(encoding="utf-8"))
@@ -73,13 +76,20 @@ def main() -> int:
                     )
 
             args.output.write_text(json.dumps(handoff, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            emit_review_completed(
+            completed = emit_review_completed(
                 handoff["report"],
                 environ=os.environ,
                 run_id=run_id,
                 task_ref=handoff["source"].get("task_id"),
                 merge_commit=handoff["source"].get("merge_commit"),
             )
+            if completed.configured and completed.status != "sent":
+                print(
+                    "pruefstand-handoff: review.completed not delivered after retries; "
+                    f"stored for the next run ({completed.path})",
+                    file=sys.stderr,
+                )
+                return 2
         except (OSError, UnicodeError, json.JSONDecodeError, ReportError, ValueError, HandoffDeliveryError) as exc:
             emit_review_failed(run_id, _failure_code(exc), environ=os.environ)
             if (
