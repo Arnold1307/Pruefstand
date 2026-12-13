@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
     <groupId>de.sdlc.datainit</groupId>
@@ -15,7 +15,7 @@
     <name>data-init</name>
     <description>Local development data for Pruefstand. Not a pipeline and not a production seed.</description>
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
     </properties>
     <dependencies>
         <dependency>
