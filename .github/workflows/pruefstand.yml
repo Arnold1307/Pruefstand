@@ -31,11 +31,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Arnold1307/sdlc-contracts
-          ref: 9bf158a5eded00e69dee7edaf4344426941584c2 # sdlc-contracts 2.0.0
+          ref: f67012d98f45f46f5fcc43d960b05bf5303a74cb # sdlc-contracts 2.2.0
           path: .contracts
 
       - name: Install package and shared contracts
-        run: python -m pip install ./.contracts/python .
+        run: python -m pip install ./.contracts/python ".[test]"
 
       - name: Run unit tests
         env:
@@ -62,7 +62,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Arnold1307/sdlc-contracts
-          ref: 9bf158a5eded00e69dee7edaf4344426941584c2 # sdlc-contracts 2.0.0
+          ref: f67012d98f45f46f5fcc43d960b05bf5303a74cb # sdlc-contracts 2.2.0
           path: .contracts
 
       - name: Install package and shared contracts
