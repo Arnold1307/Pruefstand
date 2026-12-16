@@ -99,9 +99,12 @@ def submit_proposals(
     if tenant_id and tenant_id.strip():
         headers["X-Tenant-Id"] = tenant_id.strip()
 
+    if urllib.parse.urlparse(endpoint).scheme not in ("http", "https"):
+        raise ProposalSubmitError(f"company-mcp URL must be http(s): {endpoint!r}")
     req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        # Reason: the scheme is checked above and the endpoint comes from resolve_endpoint.
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
             raw_resp = resp.read().decode("utf-8")
     except urllib.error.HTTPError as exc:
         detail = ""

@@ -6,6 +6,8 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 ## [Unreleased]
 
 ### Changed
+- CI und Release prüfen gegen `sdlc-contracts` 2.2.0 (vorher 2.0.0) und installieren das neue Test-Extra `test` (`jsonschema`). Ohne beides konnte `tests/test_event_sender_schema.py` in der CI nicht laufen.
+- CI und Release lesen das private Repo `sdlc-contracts` mit dem Repo-Secret `CONTRACTS_READ_TOKEN` (Fine-grained PAT, nur `Contents: Read` auf `sdlc-contracts`).
 - Dokumentation an den Stand vom 6. Dezember 2026 angeglichen: Testzahl in `CLAUDE.md` und `README.md` auf 362 (Lauf grün). Die ACTOR-Aussage in `docs/INTEGRATIONEN.md` nennt jetzt den geprüften Empfänger `POST /api/v1/work/agent-handoff` (Code-Abgleich, kein Live-Test). `docs/PRODUKT-ANALYSE-2026-11.md` trägt einen Veraltungshinweis.
 
 ### Added
