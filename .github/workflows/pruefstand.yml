@@ -294,6 +294,18 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Checkout shared contracts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Arnold1307/sdlc-contracts
+          ref: f67012d98f45f46f5fcc43d960b05bf5303a74cb # sdlc-contracts 2.2.0
+          path: .contracts
+          token: ${{ secrets.CONTRACTS_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Install shared contracts
+        run: python -m pip install ./.contracts/python
+
       - name: Extract base configuration
         run: |
           git show "origin/${{ github.base_ref }}:.pruefstand.toml" > /tmp/.pruefstand.toml || echo "# default config" > /tmp/.pruefstand.toml
