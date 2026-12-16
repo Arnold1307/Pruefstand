@@ -151,7 +151,11 @@ def _post(endpoint: str, body: bytes, token: str, tenant: str) -> None:
             "X-SDLC-Tenant-Id": tenant,
         },
     )
-    with urlopen(request, timeout=_TIMEOUT_SECONDS):
+    # Defence in depth: _events_endpoint already allows only https or loopback http.
+    if urlparse(endpoint).scheme not in ("https", "http"):
+        raise ValueError("events endpoint must use https, or http to localhost")
+    # Reason: the scheme is checked above and the endpoint comes from _events_endpoint.
+    with urlopen(request, timeout=_TIMEOUT_SECONDS):  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         pass
 
 
