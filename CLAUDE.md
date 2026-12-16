@@ -17,7 +17,7 @@ Read-only-Version 1.0.0 einer KI-Prüfpipeline für Merge Requests nach dem Befe
 
 ## Harte Regeln
 
-- **Nur Standardbibliothek**, Python ≥ 3.12. Keine Abhängigkeiten hinzufügen, solange der Produktions-Stack nicht entschieden ist. **Ausnahme:** das Vertragspaket `sdlc-contracts` (`>=1.0,<2`) für Format-Parser und Schemas (factory-spec/v1, Berichts- und Übergabe-Schemas). Keine weiteren Ausnahmen ohne Eintrag hier.
+- **Nur Standardbibliothek**, Python ≥ 3.12. Keine Abhängigkeiten hinzufügen, solange der Produktions-Stack nicht entschieden ist. **Ausnahme:** das Vertragspaket `sdlc-contracts` (`>=2.0,<3`, CI-Pin 2.2.0) für Format-Parser und Schemas (factory-spec/v1, Berichts- und Übergabe-Schemas). Nur für Tests: `jsonschema` (Extra `test`) für den Schematest der Ereignis-Sender. Keine weiteren Ausnahmen ohne Eintrag hier.
 - **Read-only:** GitLab- und Kontextzugriff nur lesend. Modellverarbeitung bleibt aus, bis Source-Verarbeitung und Provider ausdrücklich konfiguriert sind. Keine MR-Kommentare, Labels, Commits, Skill-Veröffentlichung oder Codeausführung; `config.publish_output` bleibt gesperrt.
 - **Keine Secrets im Bericht:** Fundstellen werden beschrieben, der Secret-Text selbst nie ausgegeben oder geloggt.
 - Eingabegrenzen (5 Mio. Zeichen, 250 000 Diff-Zeilen, 500 Funde) nicht aufweichen; Überschreitung bricht ohne Teilbericht ab.
