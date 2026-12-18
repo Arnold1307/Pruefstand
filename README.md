@@ -3,7 +3,7 @@
 **Lokale Testdaten:** Die Report-Webansicht ist offline und hat keine Nutzerkonten
 oder Login-Seite. Synthetische Review-Eingaben liegen unter
 [`examples/smoke/`](examples/smoke/) und [`tests/`](tests/); eine authentifizierte
-Aufnahme ist daher nicht vorgesehen.
+Aufnahme ist daher nicht vorgesehen. [Details und Screenshot](docs/local-demo.md).
 
 Prüfstand ist ein **read-only Version 1.0.0** für KI-gestützte Reviews von
 GitLab-Merge-Requests. Er orientiert sich am Befehlsmodell von

@@ -52,3 +52,9 @@ Beginne mit [README.md](README.md) für Schnellstart, Befehle und Action-Nutzung
 Die [CLI-Referenz](docs/AGENT.md), [Berichtsvertrag](docs/BERICHTSVERTRAG.md),
 [Spezifikationsformat](docs/SPEC.md) und [Teststrategie](TESTSTRATEGIE.md)
 führen in die jeweiligen Bereiche.
+
+## Lokale Testdaten
+
+Der Offline-Runner verarbeitet synthetische Eingaben unter `examples/smoke/`
+und `tests/`; die Berichtansicht hat keine Anmeldung.
+[Screenshot und Testhinweise](docs/local-demo.md).
