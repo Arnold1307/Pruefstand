@@ -18,6 +18,17 @@ GitLab-Merge-Requests. Er orientiert sich am Befehlsmodell von
 > implementiert und getestet, aber noch **nicht gegen Live-Dienste validiert**.
 > Die Prüfung selbst ist kein Merge-Gate. Der CI-Workflow lässt den Job bei Secret- und SAST-Befunden mit Beleg fehlschlagen (Entscheidung D8 in [`MVP_DECISION.md`](MVP_DECISION.md)). Keine Produktionsfreigabe. Details: [`ROADMAP.md`](ROADMAP.md).
 
+## Einstieg und Übersicht
+
+Neue Mitwirkende: [INTRODUCTION.md](INTRODUCTION.md). Das Diagramm zeigt, wie
+der lokale Runner und die statische Web-Ansicht zusammenarbeiten:
+[Architekturübersicht](docs/overview.svg).
+
+![Lokale Prüfstand-Weboberfläche mit einem geladenen Review-Bericht; sie arbeitet offline und kommuniziert nicht mit einem Backend.](docs/screenshots/ui.png)
+
+*Lokale Web-Ansicht: Bericht wird im Browser geladen; die Analyse selbst läuft
+im CLI-/Action-/CI-Runner.*
+
 ## Schnellstart
 
 Ohne lokales Python, im gepinnten CI-Image (Projekt read-only, ohne Netzwerk):
