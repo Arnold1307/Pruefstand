@@ -1,5 +1,10 @@
 # Prüfstand – KI-Review-Pipeline für Merge Requests
 
+**Lokale Testdaten:** Die Report-Webansicht ist offline und hat keine Nutzerkonten
+oder Login-Seite. Synthetische Review-Eingaben liegen unter
+[`examples/smoke/`](examples/smoke/) und [`tests/`](tests/); eine authentifizierte
+Aufnahme ist daher nicht vorgesehen.
+
 Prüfstand ist ein **read-only Version 1.0.0** für KI-gestützte Reviews von
 GitLab-Merge-Requests. Er orientiert sich am Befehlsmodell von
 [PR-Agent](https://github.com/The-PR-Agent/pr-agent) (`review`, `describe`,
