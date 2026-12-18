@@ -1,5 +1,10 @@
 # Agenten-CLI (`pruefstand-agent`)
 
+Für den Einstieg siehe [README](../README.md) und
+[INTRODUCTION](../INTRODUCTION.md); [Architekturdiagramm](overview.svg)
+ordnet die CLI und die lokale Berichtsanzeige ein. Die UI-Aufnahme zeigt
+die separate Browseransicht ([Screenshot](screenshots/ui.png)).
+
 Die Agenten-CLI übernimmt das Befehlsmodell von
 [PR-Agent](https://github.com/The-PR-Agent/pr-agent): ein Werkzeug pro Befehl,
 ein Modellaufruf pro Werkzeug (bei `improve` zwei), Konfiguration und Prompts
