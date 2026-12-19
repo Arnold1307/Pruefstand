@@ -1,5 +1,7 @@
 # Prüfstand: lokale, anonyme Testdaten
 
+Architektur, Sicherheitsgrenzen und Änderungsregeln: [Engineering-Leitfaden](engineering-guide.md).
+
 Prüfstand verarbeitet lokale Review-Eingaben und stellt Berichte ohne
 Anmeldung dar. Synthetische Smoke-Eingaben liegen unter
 [`examples/smoke/`](../examples/smoke/) und [`tests/`](../tests/).
