@@ -5,6 +5,9 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Added
+- Zugängliche Seitenhilfe im Offline-Review-Viewer: erklärt das lokale Öffnen von JSON-/SARIF-Berichten, Suche und Filter, Belege sowie Feedback-Export.
+
 ### Changed
 - CI und Release prüfen gegen `sdlc-contracts` 2.2.0 (vorher 2.0.0) und installieren das neue Test-Extra `test` (`jsonschema`). Ohne beides konnte `tests/test_event_sender_schema.py` in der CI nicht laufen.
 - CI und Release lesen das private Repo `sdlc-contracts` mit dem Repo-Secret `CONTRACTS_READ_TOKEN` (Fine-grained PAT, nur `Contents: Read` auf `sdlc-contracts`).
