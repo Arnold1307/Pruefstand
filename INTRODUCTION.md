@@ -58,3 +58,9 @@ führen in die jeweiligen Bereiche.
 Der Offline-Runner verarbeitet synthetische Eingaben unter `examples/smoke/`
 und `tests/`; die Berichtansicht hat keine Anmeldung.
 [Screenshot und Testhinweise](docs/local-demo.md).
+
+## Engineering-Leitfaden und Agenten
+
+- [Engineering- und Spezifikationsleitfaden](docs/engineering-guide.md)
+- [Agent-Anweisungen](AGENTS.md)
+- [Skills](.agents/skills/) und [Agents](.agents/agents/)
