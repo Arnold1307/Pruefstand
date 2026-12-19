@@ -13,6 +13,21 @@
     <a class="brand" href="index.html" aria-label="Prüfstand Startseite"><span class="brand-icon" aria-hidden="true">P</span>Prüfstand</a>
     <span class="product-label">Review-Bericht</span>
     <span class="local-badge"><span aria-hidden="true"></span> Lokal · read-only</span>
+    <details class="page-help">
+      <summary aria-label="Hilfe zur Seite" aria-controls="page-help-content">?</summary>
+      <div id="page-help-content" class="page-help-panel">
+        <h2>Hilfe zum Prüfbericht</h2>
+        <p>Dieser Viewer zeigt Review-Berichte direkt in deinem Browser. Er arbeitet offline: Der Bericht wird nicht hochgeladen.</p>
+        <ul>
+          <li><strong>Bericht öffnen:</strong> Wähle eine Prüfstand-JSON- oder SARIF-2.1.0-Datei. Du kannst sie auch auf die Seite ziehen. „Beispiel laden“ zeigt fiktive Daten.</li>
+          <li><strong>Überblick:</strong> Oben siehst du Projekt, Commit, Regelversion und die Anzahl offener, kritischer und hoher Befunde.</li>
+          <li><strong>Befunde finden:</strong> Suche in Titel, Erklärung, Datei oder ID. Schweregrad und Kategorie schränken die Liste weiter ein. Angezeigt werden offene Befunde, zuerst die schwersten.</li>
+          <li><strong>Befund prüfen:</strong> Lies die Erklärung und öffne „Beleg anzeigen“, falls ein Beleg vorhanden ist. Die Prozent-Einschätzung ist keine verlässliche Trefferwahrscheinlichkeit.</li>
+          <li><strong>Rückmeldung geben:</strong> Wähle pro Befund „Hilfreich“, „Falsch-Positiv“ oder „Unklar“. Für die letzten beiden ist eine Begründung nötig. Mit „Rückmeldung als JSON speichern“ exportierst du deine Bewertungen als Datei auf diesem Gerät.</li>
+        </ul>
+        <p>Die Seite ändert weder den Bericht noch den Merge Request. Ob Quellcode zuvor an ein Modell gesendet wurde, hängt vom separaten Prüfablauf ab.</p>
+      </div>
+    </details>
   </header>
 
   <main id="main-content" tabindex="-1">

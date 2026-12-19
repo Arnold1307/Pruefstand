@@ -121,6 +121,25 @@ class FrontendContractTests(unittest.TestCase):
         self.assertRegex(self.css, r"@media\s*\(max-width\s*:\s*700px\)")
         self.assertIn("prefers-reduced-motion", self.css)
 
+    def test_page_help_is_keyboard_accessible_and_describes_viewer_controls(self):
+        self.assertRegex(
+            self.html,
+            r'<details class="page-help">\s*<summary aria-label="Hilfe zur Seite" aria-controls="page-help-content">\?</summary>',
+        )
+        self.assertRegex(self.css, r"\.page-help summary\{[^}]*width:44px;height:44px")
+        self.assertIn("summary:focus-visible", self.css)
+        for phrase in (
+            "Bericht öffnen",
+            "SARIF-2.1.0",
+            "Regelversion",
+            "auf die Seite ziehen",
+            "Schweregrad und Kategorie",
+            "Beleg anzeigen",
+            "Rückmeldung als JSON speichern",
+            "wird nicht hochgeladen",
+        ):
+            self.assertIn(phrase, self.html)
+
     def test_review_page_has_no_remote_asset_dependency(self):
         self.assertNotRegex(self.html + self.css + self.js, r"https?://")
         self.assertNotRegex(self.js, r"\b(?:fetch|XMLHttpRequest|WebSocket)\s*\(")
