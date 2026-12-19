@@ -220,3 +220,9 @@ tests/                       unittest-Suite
 - `CHANGELOG.md` – Änderungen je Version
 - `USE-CASE.md` – Anwendungsfälle
 - `WORKFLOW.md` – Ablauf, Gates und offene Punkte
+
+## Engineering-Leitfaden und Agenten
+
+- [Engineering- und Spezifikationsleitfaden](docs/engineering-guide.md)
+- [Agent-Anweisungen](AGENTS.md)
+- [Skills](.agents/skills/) und [Agents](.agents/agents/)
