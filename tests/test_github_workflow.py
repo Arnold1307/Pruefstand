@@ -14,8 +14,11 @@ class GitHubWorkflowContractTests(unittest.TestCase):
         self.content = WORKFLOW_PATH.read_text(encoding="utf-8")
 
     def test_triggers_use_pull_request_not_pull_request_target(self):
-        # Strict security contract: pull_request only, never pull_request_target
-        self.assertRegex(self.content, r"\bon:\s*(\n\s+)?pull_request:")
+        # Strict security contract: pull_request only, never pull_request_target.
+        # pull_request must be a key inside the top-level on: block (push may come first).
+        on_block = re.search(r"(?ms)^on:\n(.*?)(?=^\S)", self.content)
+        self.assertIsNotNone(on_block, "Workflow has no top-level on: block")
+        self.assertRegex(on_block.group(1), r"(?m)^  pull_request:")
         self.assertNotIn("pull_request_target", self.content)
 
     def test_default_permissions_are_read_only(self):
