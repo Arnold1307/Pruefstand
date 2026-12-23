@@ -20,8 +20,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from sdlc_contracts.factory_spec import FactorySpecError, parse as parse_factory_spec
-
 SPEC_VERSION = "factory-spec/v1"
 MAX_SPEC_BYTES = 200_000
 MAX_CRITERIA = 100
@@ -111,8 +109,13 @@ def parse_markdown_spec(text: str) -> Spec:
     """Validate a factory-spec/v1 Markdown export with sdlc-contracts and map it onto ``Spec``.
 
     Only approved specs are accepted: a draft fails with ``NOT_APPROVED``. Every other failure carries the
-    shared parser's error code in the message.
+    shared parser's error code in the message. The contracts package is loaded here and not at import time:
+    a repository that only wants the diff scan does not need it.
     """
+    try:
+        from sdlc_contracts.factory_spec import FactorySpecError, parse as parse_factory_spec
+    except ImportError:
+        raise SpecError("Markdown specs need the package sdlc-contracts (pip install, see docs/SPEC.md)") from None
     try:
         parsed = parse_factory_spec(text).require_approved()
     except FactorySpecError as exc:
@@ -152,6 +155,13 @@ def load_spec(path: Path) -> Spec:
         text = raw.decode("utf-8")
     except UnicodeError:
         raise SpecError("spec file is not valid UTF-8") from None
+    return parse_spec_text(text)
+
+
+def parse_spec_text(text: str) -> Spec:
+    """Validate the text of a spec, Markdown export or JSON."""
+    if len(text.encode("utf-8")) > MAX_SPEC_BYTES:
+        raise SpecError(f"spec file exceeds {MAX_SPEC_BYTES} bytes")
     if text.lstrip("﻿").lstrip().startswith("---"):
         return parse_markdown_spec(text.lstrip("﻿"))
     try:

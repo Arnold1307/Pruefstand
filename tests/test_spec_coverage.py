@@ -80,6 +80,6 @@ class SpecCoverageTests(unittest.TestCase):
             self.assertTrue(any("AC-3" in title for title in critical_ids))
             self.assertFalse(any("AC-2" in title for title in critical_ids))
             for f in findings:
-                self.assertEqual(f["category"], "test")
+                self.assertEqual(f["category"], "tests")  # Berichtsvertrag v2
                 self.assertEqual(f["severity"], "high")
                 self.assertIsNotNone(f.get("evidence"))

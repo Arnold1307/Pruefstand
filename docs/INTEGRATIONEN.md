@@ -57,7 +57,7 @@ python -m pruefstand.agent_cli --source github --github-repo owner/repo --github
 ### Wiederverwendbare GitHub Action (`action.yml` & Marketplace)
 
 Das Repository enthält eine standardkonforme GitHub-Action-Definition (`action.yml`) mit Composite Run und Branding (`shield`, `blue`):
-- **Einsatz**: Kann von jedem GitHub-Projekt mit `uses: <owner>/pruefstand@v1` eingebunden werden.
+- **Einsatz**: Kann von jedem GitHub-Projekt mit `uses: Arnold1307/Pruefstand@<commit>` (ein Versions-Tag fehlt noch) eingebunden werden.
 - **Marketplace-Veröffentlichung**: Durch Hinterlegung von `action.yml` erkennt GitHub das Repository als Action. Bei der Release-Erstellung kann die Checkbox „Publish this Action to the GitHub Marketplace“ aktiviert werden, woraufhin die Schaltfläche „View on Marketplace“ aktiv wird.
 - **Runner**: `src/pruefstand/action_runner.py` steuert Scan, SARIF-Erzeugung, Architekturcheck, Kriterienabgleich, Gate-Entscheidung und `$GITHUB_STEP_SUMMARY` deterministisch über die Python-Standardbibliothek.
 - **Architekturcheck im CI-Workflow**: Job `review` ruft `python -m pruefstand.arch_cli` auf. Basis sind die Regeln und der Base-Tree aus `git archive origin/<base>`; der PR-Stand ist der Checkout. Befunde sind informativ (keine Sicherheitskategorie, blockieren nicht). Der Lauf endet mit Exit 2, wenn Regeln oder Dateiliste nicht lesbar sind.
@@ -181,6 +181,24 @@ Verhalten:
 
 In allen Fällen läuft die Prüfung unverändert weiter; Tokens werden nicht protokolliert.
 Vor jedem Lauf sendet `handoff_cli` alle Dateien aus `out/events/` erneut (älteste zuerst), mit je drei Versuchen. Zugestellte Dateien werden gelöscht; nicht zustellbare bleiben liegen und werden im nächsten Lauf erneut versucht. Die Anzahl offener Dateien wird auf stderr gemeldet. Die Nachlieferung funktioniert nur, wenn `out/events/` zwischen den Läufen erhalten bleibt (z. B. als Cache oder Artefakt der CI).
+
+## Release-Nachweis (ReleaseProof)
+
+`pruefstand.release_evidence` schreibt je Merge-Commit einen `review_report` nach `sdlc-evidence/v1`. Die Datei geht
+unverändert an `releaseproof release --reviews`.
+
+| Weg | Befehl |
+| --- | --- |
+| Automatisch bei `push` | Action-Eingabe `reviews-output: reviews.json` |
+| Aus einem vorhandenen Bericht | `pruefstand-release-evidence add --report r.json --merge-commit <SHA> --spec spec.md --reviews reviews.json` |
+| Mehrere Merges je Release | `pruefstand-release-evidence collect --output reviews.json a.json b.json` |
+
+- Enthalten sind Prüfsumme (dieselbe wie `report_sha256` im Ereignis `review.completed`), Befundzahlen und
+  Kriterien. Befundtexte und Quellcode fehlen. Für `info`-Befunde hat der Vertrag kein Feld.
+- `covered` heißt: Eine Testdatei nennt `SPEC-21#AK-1`. Nur IDs der Form `AK-<Zahl>` passen in den Vertrag.
+- Ein vorhandener, abweichender Eintrag wird nie überschrieben (Exit 2).
+- Scheitert eine angeforderte Prüfung, entsteht kein Eintrag. Die Lücke bleibt in ReleaseProof sichtbar.
+- `add` warnt, wenn der Bericht einen anderen Commit prüfte als den Merge, etwa bei Squash-Merges.
 
 ## Rückkanal und Feedback
 

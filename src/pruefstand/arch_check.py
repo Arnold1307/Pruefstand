@@ -7,6 +7,7 @@ architektonischer Schnittstellen und verbotener Modul-Importe.
 from __future__ import annotations
 
 import ast
+import hashlib
 from pathlib import Path, PurePosixPath
 import tomllib
 from typing import Any
@@ -38,6 +39,11 @@ def _is_forbidden_import(imported: str, forbidden_list: list[str]) -> bool:
         if imported == clean or imported.startswith(clean + "."):
             return True
     return False
+
+
+def _finding_id(rule_id: str, path: str, line: int, module: str) -> str:
+    digest = hashlib.sha256(f"{rule_id}|{path}|{line}|{module}".encode("utf-8")).hexdigest()
+    return f"PS-ARCH-{digest[:12]}"
 
 
 def check_architecture(
@@ -111,7 +117,10 @@ def check_architecture(
                             lineno = getattr(node, "lineno", 1)
                             evidence = lines[lineno - 1].strip() if 0 <= lineno - 1 < len(lines) else f"import {alias.name}"
                             findings.append({
+                                "id": _finding_id(rule_id, rel_path, lineno, alias.name),
                                 "rule_id": rule_id,
+                                "status": "open",
+                                "confidence": 1.0,
                                 "category": "architecture",
                                 "severity": severity,
                                 "title": f"Forbidden import of '{alias.name}' in '{rel_path}'",
@@ -125,7 +134,10 @@ def check_architecture(
                         lineno = getattr(node, "lineno", 1)
                         evidence = lines[lineno - 1].strip() if 0 <= lineno - 1 < len(lines) else f"from {node.module} import ..."
                         findings.append({
+                            "id": _finding_id(rule_id, rel_path, lineno, node.module),
                             "rule_id": rule_id,
+                            "status": "open",
+                            "confidence": 1.0,
                             "category": "architecture",
                             "severity": severity,
                             "title": f"Forbidden import of '{node.module}' in '{rel_path}'",

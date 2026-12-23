@@ -29,10 +29,14 @@ Read-only-Version 1.0.0 einer KI-Prüfpipeline für Merge Requests nach dem Befe
 - Agentenübergabe und Skill-Regelvorschläge werden nur als Artefakte vorbereitet, bis Empfänger und Schreibvertrag vorhanden und separat geprüft sind.
 - Compliance-Register und Scanner sind Evidenzquellen, keine Aussage über CRA-, ISO-27001- oder DORA-Konformität.
 
+- **Nie grün ohne Prüfung:** Fehlt der Diff oder scheitert eine angeforderte Prüfung, ist das Gate nicht bestanden und der Grund steht im Bericht. Kein Ausweichen auf einen anderen Diff-Bereich.
+- Im Pull Request kommen Spec und Architekturregeln aus dem Ziel-Branch, nie still aus dem Pull Request. Bei `push` zählt der ganze Push.
+- Als Testbeleg zählen nur Testdateien; für den Release-Nachweis nur volle Verweise wie `SPEC-21#AK-1`.
+
 ## Verifizieren
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests -v   # 373 Tests (Stand 13. Dezember 2026); beide gepinnten CI-Python-Images lokal grün
+PYTHONPATH=src python -m unittest discover -s tests -v   # 408 Tests (Stand 23. Dezember 2026, lokal Python 3.15)
 PYTHONPATH=src python -m pruefstand.eval_cli             # Smoke-Eval, Precision/Recall
 ```
 
