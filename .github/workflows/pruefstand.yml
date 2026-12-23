@@ -384,9 +384,10 @@ jobs:
       - name: Expect a refused check
         env:
           PYTHONPATH: src
-          GITHUB_OUTPUT: /tmp/shallow-output.txt
+        # GITHUB_OUTPUT is set by the runner for every step; a value set here would be replaced.
+        # The action writes to that file, so the check reads it there.
         run: |
           status=0
           python -m pruefstand.action_runner || status=$?
           test "$status" -eq 2
-          grep -qx "gate-passed=false" /tmp/shallow-output.txt
+          grep -qx "gate-passed=false" "$GITHUB_OUTPUT"
