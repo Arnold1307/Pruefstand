@@ -20,3 +20,17 @@ env-prod
 eval/replay/out/*.json
 !eval/replay/out/2026-11-10.json
 !eval/replay/out/latest.json
+
+# Geheimnisse gehören nie ins Repo
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
