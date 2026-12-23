@@ -22,7 +22,7 @@ from typing import Any
 
 from pruefstand.change_doc import render_change_doc
 from pruefstand.spec import SpecError, load_spec
-from pruefstand.spec_coverage import CoverageRow, coverage
+from pruefstand.spec_coverage import CoverageRow, coverage, find_test_files
 
 
 class InputError(ValueError):
@@ -92,10 +92,10 @@ def load_arch(path: Path | None, inputs: ChangeInputs) -> None:
 
 
 def repo_test_files(tests_dir: Path) -> list[str]:
-    """All Python test files of the checkout, as relative posix paths (sorted for determinism)."""
+    """All test files below ``tests_dir``, as posix paths relative to the working directory."""
     if not tests_dir.is_dir():
         return []
-    return sorted(path.as_posix() for path in tests_dir.rglob("*.py"))
+    return [(tests_dir / name).as_posix() for name in find_test_files(tests_dir)]
 
 
 def mark_origin(rows: list[CoverageRow], changed_files: list[str]) -> list[CoverageRow]:
@@ -108,6 +108,8 @@ def mark_origin(rows: list[CoverageRow], changed_files: list[str]) -> list[Cover
             continue
         path = row.evidence.rsplit(":", 1)[0]
         origin = "im PR geändert" if path in changed else "bestehender Test, nicht im PR geändert"
+        if not row.qualified:
+            origin += ", ohne Spec-Bezug"
         marked.append(replace(row, evidence=f"{row.evidence} ({origin})"))
     return marked
 
@@ -162,8 +164,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scan", type=Path, help="scan JSON with a 'findings' list")
     parser.add_argument("--arch", type=Path, help="output of pruefstand.arch_cli")
     parser.add_argument("--spec", type=Path, help="base-branch spec (Markdown or JSON)")
-    parser.add_argument("--tests-dir", type=Path, default=Path("tests"),
-                        help="test directory searched for acceptance-criteria evidence")
+    parser.add_argument("--tests-dir", type=Path, default=Path("."),
+                        help="directory searched for acceptance-criteria evidence")
     args = parser.parse_args(argv)
 
     try:

@@ -58,23 +58,68 @@ python -m pruefstand.agent_cli --local --checklist examples/compliance-checklist
 Die Einstiegspunkte sind in `pyproject.toml` hinterlegt (`pruefstand-agent`,
 `pruefstand-scan`, `pruefstand-action`, …); eine Paketinstallation ist bisher nicht getestet.
 
-## GitHub Action (Marketplace & CI)
+## GitHub Action in 5 Minuten
 
-Prüfstand kann als wiederverwendbare **GitHub Action** direkt in beliebigen Repositories eingebunden werden:
+**Wofür:** Vor dem Merge beantwortet Prüfstand drei Fragen: Steht ein Secret in den neuen
+Zeilen? Hat jedes Akzeptanzkriterium einen Test, der es nennt? Was wurde *nicht* geprüft?
 
 ```yaml
-- name: Prüfstand Code Review & Security Gate
-  uses: owner/pruefstand@v1
-  with:
-    command: review                           # review, describe, improve, compliance oder scan
-    github-token: ${{ secrets.GITHUB_TOKEN }} # Read-Only Token für API-Diffs
-    sarif-output: pruefstand.sarif            # SARIF 2.1.0 Export für Code Scanning
-    change-doc-output: pruefstand-change.md   # Deterministische Change-Doku inkl. Mermaid-Abhängigkeitsdiagramm
-    step-summary: true                        # Befunde an $GITHUB_STEP_SUMMARY anhängen
-    fail-on-findings: false                   # Bei Sicherheitsbefunden mit Beleg fehlschlagen (Schranke D8)
+# .github/workflows/pruefstand.yml
+name: Prüfstand
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: { contents: read }
+jobs:
+  pruefstand:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }                  # nötig: sonst fehlt der Vergleichsstand
+      - uses: Arnold1307/Pruefstand@main          # für den Betrieb auf einen Commit festlegen
+        with:
+          spec-path: docs/factory-spec.md         # optional: Markdown-Export aus SpecLab
+          fail-on-findings: true
+          reviews-output: reviews.json            # optional: Eintrag für ReleaseProof, nur bei push
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pruefstand-${{ github.sha }}
+          path: |
+            pruefstand-report.json
+            reviews.json
 ```
 
-> **GitHub Marketplace:** Das Repository enthält alle Metadaten (`action.yml`, Branding mit `shield`/`blue`, definierte Ein- und Ausgänge). Beim Erstellen eines Release-Tags kann die Action mit einem Klick im **GitHub Marketplace** veröffentlicht werden („View on Marketplace“).
+Ohne `spec-path` läuft nur die Secret-Prüfung. Das steht dann so im Bericht.
+
+| Ergebnis | Exit-Code | `gate-passed` |
+| --- | --- | --- |
+| Geprüft, nichts Blockierendes | 0 | `true` |
+| Blockierender Befund oder angeforderte Prüfung nicht möglich | 1 mit `fail-on-findings`, sonst 0 | `false` |
+| Gar nicht geprüft, z. B. flacher Checkout | immer 2 | `false` |
+
+**Tests zuordnen:** Den Verweis `SPEC-21#AK-1` in Testname oder Kommentar schreiben. Erkannt werden
+Testdateien in Python, Java, Kotlin, TypeScript/JavaScript, Go, C#, Dart und weiteren Sprachen.
+`AK-1` ohne Spec erscheint als „ohne Spec-Bezug“ und zählt nicht für den Release-Nachweis.
+Mit `block-on-critical-criteria: true` stoppt ein kritisches Kriterium ohne Test das Gate.
+
+**Grenzen:** Ein Verweis zeigt, dass ein Test das Kriterium nennt, nicht, dass er es prüft. Bei `push`
+wird der Unterschied zwischen vorherigem und neuem Stand geprüft. Ein Secret, das ein Commit einfügt und ein
+späterer im selben Push wieder entfernt, fällt dabei nicht auf, steht aber in der Historie.
+
+**Maßstab:** Im Pull Request gelten Spec und Architekturregeln aus dem Ziel-Branch. Fehlt die Datei dort, gilt
+die neue Fassung aus dem Pull Request, und der Bericht nennt das. Nach einem Force-Push fehlt oft der vorherige
+Stand; dann meldet die Action „nicht geprüft“ (Exit 2).
+
+### Weiter zum Release-Nachweis
+
+```bash
+pruefstand-release-evidence collect --output reviews.json artefakte/*/reviews.json
+releaseproof release --id v1.2.0 --from v1.1.0 --env production --reviews reviews.json --out nachweis
+```
+
+Damit schließt ReleaseProof für diese Merges die Lücke `MERGE_WITHOUT_REVIEW_REPORT`. Details:
+[`docs/INTEGRATIONEN.md`](docs/INTEGRATIONEN.md#release-nachweis-releaseproof).
 
 ## Befehle
 
@@ -127,6 +172,7 @@ Anbieter-Details, GitLab, Team-Kontext und Rückkanal:
 | `python -m pruefstand.integrated_cli` | v0.3-Prüfweg für ein konfiguriertes MR (inkl. optionalem company-brain-Review) |
 | `python -m pruefstand.brain_review` | eigenständige Spec-Konformitätsprüfung gegen `company-brain` (`POST /api/reviews/merge-request`) |
 | `python -m pruefstand.handoff_cli` | Bericht als Agenten-Übergabeartefakt verpacken (keine Zustellung) |
+| `python -m pruefstand.release_evidence` | Review-Einträge für ReleaseProof erzeugen und zusammenführen |
 | `python -m pruefstand.feedback_cli` | Feedback-Export der Review-Oberfläche prüfen |
 | `python -m pruefstand.proposal_cli` | Regelvorschläge aus wiederkehrenden Befunden (nur Entwurf) |
 | `python -m pruefstand.security_cli` | CycloneDX-SBOM aus den Projektmetadaten |
@@ -156,7 +202,7 @@ Modell-Schlüssel geben.
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m unittest discover -s tests -v   # 373 Tests (Stand 13. Dezember 2026), inkl. Frontend-Verträge
+python -m unittest discover -s tests -v   # 408 Tests (Stand 23. Dezember 2026), inkl. Frontend-Verträge
 python -m pruefstand.eval_cli
 ```
 

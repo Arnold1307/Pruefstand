@@ -32,6 +32,9 @@ def evaluate_gate(
         - Support allowlists and custom configuration overrides
     """
     effective_policy = policy or {}
+    unknown = set(effective_policy) - {"block_categories", "block_severities", "allow_rules", "require_evidence"}
+    if unknown:
+        raise ValueError(f"unknown gate policy keys: {', '.join(sorted(unknown))}")
 
     raw_categories = effective_policy.get("block_categories", ["security"])
     block_categories = {c.lower() for c in raw_categories}

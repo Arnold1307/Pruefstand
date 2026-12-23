@@ -357,18 +357,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Checkout shared contracts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: Arnold1307/sdlc-contracts
-          ref: f67012d98f45f46f5fcc43d960b05bf5303a74cb # sdlc-contracts 2.2.0
-          path: .contracts
-          token: ${{ secrets.CONTRACTS_READ_TOKEN || github.token }}
-          persist-credentials: false
-
-      - name: Install shared contracts
-        run: python -m pip install ./.contracts/python
-
+      # Bewusst ohne vorinstalliertes sdlc-contracts: So sieht es in fremden Repositories aus.
       - name: Run Prüfstand Composite Action
         uses: ./
         with:
@@ -377,3 +366,27 @@ jobs:
           report-output: /tmp/action-dogfood.json
           change-doc-output: /tmp/action-dogfood.md
           fail-on-findings: false
+
+  action-dogfood-shallow:
+    # Ein flacher Checkout hat keinen Vergleichsstand. Die Action darf dann nicht grün melden.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository without history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Expect a refused check
+        env:
+          PYTHONPATH: src
+          GITHUB_OUTPUT: /tmp/shallow-output.txt
+        run: |
+          status=0
+          python -m pruefstand.action_runner || status=$?
+          test "$status" -eq 2
+          grep -qx "gate-passed=false" /tmp/shallow-output.txt

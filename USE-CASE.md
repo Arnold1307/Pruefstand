@@ -4,6 +4,7 @@ Prüfstand prüft Merge Requests read-only. Die vollständigen Befehle, Konfigur
 
 | # | Anwendungsfall | Befehl (Kurzform) | Modell nötig |
 |---|---|---|---|
+| UC-0 | Vom Kriterium zum Release-Nachweis (Haupt-Anwendungsfall) | GitHub Action mit `spec-path` und `reviews-output` | nein |
 | UC-1 | Diff lokal vor dem Push prüfen | `agent_cli --local … review` | nein |
 | UC-2 | MR gegen die Ticket-Spec prüfen | `spec_cli check` + `agent_cli --spec … review` | nein (Kriterien ungeprüft) |
 | UC-3 | MR mit Modell prüfen (opt-in) | `agent_cli --mr_url … --spec … review` | ja, zwei Freigaben |

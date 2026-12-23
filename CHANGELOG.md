@@ -5,6 +5,29 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Fixed
+- **Grünes Gate ohne Prüfung:** Bei flachem Checkout (Standard von `actions/checkout`) fehlte der Diff, und die Action meldete „Gate Passed“ mit 0 Befunden. Jetzt Exit 2, `gate-passed=false` und ein Hinweis auf `fetch-depth: 0`.
+- **Action startete nur in der eigenen CI:** Das Paket `sdlc-contracts` war Pflicht beim Start. Es wird nur noch für Markdown-Specs geladen und von der Action selbst bereitgestellt. Die CI installiert es für den Selbsttest nicht mehr vorab.
+- Die Befehle `review`, `describe`, `improve` und `compliance` liefen in der Action nie (`TypeError`, nur in einem HTML-Kommentar sichtbar).
+- Eine Spec oder Produktivcode mit der Kriterien-ID galt als Testbeleg. Es zählen nur noch Testdateien; `SPEC-5#AK-1` belegt nicht mehr `SPEC-21`.
+- Architektur- und Kriterien-Befunde fehlten `id`, `status` und `confidence`; der Bericht verletzte den eigenen Vertrag. Die Action prüft ihn nun vor dem Schreiben.
+- Nicht lesbare Spec oder Architekturregeln standen nur im Log. Sie verhindern jetzt das Bestehen des Gates.
+- Die Action lief bei einem Fehler ein zweites Mal und schrieb die Zusammenfassung doppelt.
+- Das Änderungsdokument der Action nannte nie geänderte Dateien. Fehlende Ausgabeordner werden angelegt.
+- `evaluate_gate` lehnt unbekannte Schlüssel ab; die Action übergab bisher falsche Namen, die wirkungslos blieben.
+- Bei `push` prüfte die Action nur den letzten Commit. Ein Secret in einem früheren Commit desselben Pushs blieb unentdeckt. Jetzt zählt der Stand vor dem Push; ist er unbekannt, gilt die Änderung als nicht geprüft.
+- Ein Pull Request konnte Spec und Architekturregeln ändern, an denen er gemessen wird. Es gilt jetzt die Fassung im Ziel-Branch.
+
+### Removed
+- Action-Eingabe `github-token`: Sie hatte keine Wirkung.
+
+### Added
+- `pruefstand-release-evidence` und Action-Eingabe `reviews-output`: Review-Einträge für `releaseproof release --reviews`.
+- Testsuche im ganzen Repository und für gängige Sprachen statt nur `tests/*.py`.
+- Action-Eingabe `block-on-critical-criteria` (Standard: aus).
+- Zusammenfassung mit Urteil, Befunden und Umfang der Prüfung, einschließlich der nicht gelaufenen Prüfungen.
+
+
 ### Added
 - Zugängliche Seitenhilfe im Offline-Review-Viewer: erklärt das lokale Öffnen von JSON-/SARIF-Berichten, Suche und Filter, Belege sowie Feedback-Export.
 
