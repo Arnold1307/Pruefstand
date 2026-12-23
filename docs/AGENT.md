@@ -4,6 +4,10 @@ Für den Einstieg siehe [README](../README.md) und
 [INTRODUCTION](../INTRODUCTION.md); [Architekturdiagramm](overview.svg)
 ordnet die CLI und die lokale Berichtsanzeige ein. Die UI-Aufnahme zeigt
 die separate Browseransicht ([Screenshot](screenshots/ui.png)).
+Bei SARIF-Importen zeigt der Viewer eine fehlende Einschätzung als „nicht
+angegeben“; schema-v2-Berichte müssen weiterhin eine Konfidenz enthalten.
+Ein leerer Filter kann direkt zurückgesetzt werden; Berichte ohne offene
+Befunde werden davon unterschieden.
 
 Die Agenten-CLI übernimmt das Befehlsmodell von
 [PR-Agent](https://github.com/The-PR-Agent/pr-agent): ein Werkzeug pro Befehl,

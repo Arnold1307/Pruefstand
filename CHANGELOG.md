@@ -6,6 +6,7 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 ## [Unreleased]
 
 ### Fixed
+- **SARIF-Anzeige:** Wenn der Import keine Einschätzung enthält, zeigt der Viewer „nicht angegeben“ statt eines erfundenen Prozentwerts.
 - **Grünes Gate ohne Prüfung:** Bei flachem Checkout (Standard von `actions/checkout`) fehlte der Diff, und die Action meldete „Gate Passed“ mit 0 Befunden. Jetzt Exit 2, `gate-passed=false` und ein Hinweis auf `fetch-depth: 0`.
 - **Action startete nur in der eigenen CI:** Das Paket `sdlc-contracts` war Pflicht beim Start. Es wird nur noch für Markdown-Specs geladen und von der Action selbst bereitgestellt. Die CI installiert es für den Selbsttest nicht mehr vorab.
 - Die Befehle `review`, `describe`, `improve` und `compliance` liefen in der Action nie (`TypeError`, nur in einem HTML-Kommentar sichtbar).
@@ -22,6 +23,7 @@ folgen dem Prototyp-Stand in `pyproject.toml`.
 - Action-Eingabe `github-token`: Sie hatte keine Wirkung.
 
 ### Added
+- Der Viewer unterscheidet leere Filterergebnisse von Berichten ohne offene Befunde und bietet das Zurücksetzen der Filter an.
 - `pruefstand-release-evidence` und Action-Eingabe `reviews-output`: Review-Einträge für `releaseproof release --reviews`.
 - Testsuche im ganzen Repository und für gängige Sprachen statt nur `tests/*.py`.
 - Action-Eingabe `block-on-critical-criteria` (Standard: aus).

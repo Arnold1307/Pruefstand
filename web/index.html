@@ -74,7 +74,10 @@
         </div>
       </div>
       <div id="finding-list" class="finding-list"></div>
-      <div id="empty-findings" class="empty" hidden>Keine Befunde für diesen Filter.</div>
+      <div id="empty-findings" class="empty" hidden>
+        <p id="empty-findings-message"></p>
+        <button id="reset-filters" class="text-button" type="button" hidden>Filter zurücksetzen</button>
+      </div>
       <section class="feedback-panel" aria-labelledby="feedback-title">
         <h2 id="feedback-title">Rückmeldung zum Prüfbericht</h2>
         <p>Bewerte einzelne Befunde. Für „Falsch-Positiv“ und „Unklar“ ist eine kurze Begründung erforderlich. Der Export wird nur auf diesem Gerät erstellt.</p>

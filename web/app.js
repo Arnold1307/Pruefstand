@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 let currentReport = null;
 let feedback = new Map();
 
-function validateReport(report) {
+function validateReport(report, allowMissingConfidence = false) {
   if (!report || typeof report !== "object" || Array.isArray(report)) throw new Error("Der Bericht muss ein JSON-Objekt sein.");
   const fields = ["schema_version", "project", "commit_sha", "rule_version", "findings"];
   if (Object.keys(report).some((key) => !fields.includes(key)) || fields.some((key) => !(key in report))) throw new Error("Der Bericht enthält unbekannte oder fehlende Felder.");
@@ -19,7 +19,7 @@ function validateReport(report) {
     if (ids.has(finding.id.trim())) throw new Error(`Befund ${index + 1}: ID ist doppelt vorhanden.`);
     ids.add(finding.id.trim());
     if (finding.line !== null && (!Number.isInteger(finding.line) || finding.line < 1)) throw new Error(`Befund ${index + 1}: Zeilennummer ungültig.`);
-    if (!Number.isFinite(finding.confidence) || finding.confidence < 0 || finding.confidence > 1) throw new Error(`Befund ${index + 1}: Konfidenz ungültig.`);
+    if (!(allowMissingConfidence && finding.confidence === null) && (!Number.isFinite(finding.confidence) || finding.confidence < 0 || finding.confidence > 1)) throw new Error(`Befund ${index + 1}: Konfidenz ungültig.`);
     if (!Object.hasOwn(SEVERITY_LABELS, finding.severity) || !Object.hasOwn(CATEGORY_LABELS, finding.category) || !["open", "accepted", "dismissed", "resolved"].includes(finding.status)) throw new Error(`Befund ${index + 1}: Klassifikation ungültig.`);
   }
   report.project = report.project.trim();
@@ -50,8 +50,8 @@ function renderFinding(finding) {
   else if (finding.rule_id.startsWith("spec-")) provenance = "Akzeptanzkriterium";
   else if (finding.id.startsWith("SARIF-")) provenance = "Externer Scanner";
   top.append(el("span", "provenance", provenance));
-  const confidence = el("span", "confidence", `Einschätzung ${Math.round(finding.confidence * 100)}%`);
-  confidence.title = "Die Prozentangabe ist nicht als Trefferwahrscheinlichkeit kalibriert.";
+  const confidence = el("span", "confidence", finding.confidence === null ? "Einschätzung nicht angegeben" : `Einschätzung ${Math.round(finding.confidence * 100)}%`);
+  if (finding.confidence !== null) confidence.title = "Die Prozentangabe ist nicht als Trefferwahrscheinlichkeit kalibriert.";
   top.append(confidence, el("span", "status open", "Offen"));
   card.append(top, el("h3", "", finding.title), el("p", "", finding.explanation));
   const meta = el("div", "finding-meta");
@@ -99,6 +99,9 @@ function drawFindings() {
   list.replaceChildren(...items.map(renderFinding));
   $("result-count").textContent = String(items.length);
   $("empty-findings").hidden = items.length !== 0;
+  const hasOpenFindings = currentReport.findings.some((item) => item.status === "open");
+  $("empty-findings-message").textContent = hasOpenFindings ? "Keine Befunde für diesen Filter." : "Der Bericht enthält keine offenen Befunde.";
+  $("reset-filters").hidden = !hasOpenFindings || (severity === "all" && category === "all" && !query);
 }
 
 function convertSarifToReport(sarif) {
@@ -135,7 +138,7 @@ function convertSarifToReport(sarif) {
       line: line,
       category: category,
       severity: severity,
-      confidence: 0.9,
+      confidence: null,
       title: title,
       explanation: explanation,
       evidence: evidence,
@@ -167,7 +170,8 @@ function unwrapAgentResult(raw) {
 
 function showReport(raw, isSample = false) {
   try {
-    currentReport = validateReport(unwrapAgentResult(raw));
+    const isSarif = raw && raw.version === "2.1.0" && Array.isArray(raw.runs);
+    currentReport = validateReport(unwrapAgentResult(raw), isSarif);
     feedback = new Map();
     $("export-feedback").disabled = true;
     $("feedback-message").textContent = "";
@@ -215,6 +219,13 @@ $("sample-button").addEventListener("click", () => showReport({
 $("severity-filter").addEventListener("change", () => currentReport && drawFindings());
 $("category-filter").addEventListener("change", () => currentReport && drawFindings());
 $("finding-search").addEventListener("input", () => currentReport && drawFindings());
+$("reset-filters").addEventListener("click", () => {
+  $("severity-filter").value = "all";
+  $("category-filter").value = "all";
+  $("finding-search").value = "";
+  drawFindings();
+  $("finding-search").focus();
+});
 
 $("finding-list").addEventListener("input", (event) => {
   const field = event.target.dataset.feedbackField;

@@ -1,4 +1,6 @@
 import re
+import shutil
+import subprocess
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -82,6 +84,41 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('$("finding-search").addEventListener("input"', self.js)
         self.assertIn('severityOrder = { critical: 0, high: 1, medium: 2, low: 3, info: 4 }', self.js)
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js is needed for the JavaScript behavior test")
+    def test_filter_reset_restores_findings_and_focus(self):
+        setup = """
+const elements = new Map();
+function element() {
+  return { hidden: false, value: "", textContent: "", dataset: {}, events: {},
+    addEventListener(name, fn) { this.events[name] = fn; },
+    replaceChildren(...children) { this.children = children; },
+    append() {}, focus() { this.focused = true; } };
+}
+global.document = {
+  getElementById(id) { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
+  createElement() { return element(); }
+};
+global.window = { addEventListener() {} };
+global.Option = function () {};
+"""
+        checks = """
+currentReport = { findings: [{ id: "1", status: "open", severity: "high", category: "bug",
+  title: "Test", explanation: "Beispiel", file: "a", rule_id: "r", line: 1, confidence: 0.8, evidence: "" }] };
+$("severity-filter").value = "all";
+$("category-filter").value = "all";
+$("finding-search").value = "nicht vorhanden";
+drawFindings();
+if ($("empty-findings").hidden || $("reset-filters").hidden) throw new Error("Missing reset");
+$("reset-filters").events.click();
+if ($("result-count").textContent !== "1" || !$("empty-findings").hidden ||
+    $("finding-search").value !== "" || !$("finding-search").focused) throw new Error("Reset failed");
+currentReport.findings = [];
+drawFindings();
+if (!$("reset-filters").hidden || !$("empty-findings-message").textContent.includes("keine offenen"))
+  throw new Error("Empty report must not suggest resetting filters");
+"""
+        subprocess.run(["node", "-e", setup + self.js + checks], check=True, capture_output=True, text=True)
+
     def test_sample_data_is_marked_and_privacy_copy_is_page_scoped(self):
         sample_notice = next(attrs for tag, attrs in self.document.attributes if attrs.get("id") == "sample-notice")
         self.assertIn("hidden", sample_notice)
@@ -146,12 +183,27 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_agent_review_json_is_unwrapped_before_validation(self):
         self.assertIn('raw.tool === "review"', self.js)
-        self.assertIn("validateReport(unwrapAgentResult(raw))", self.js)
+        self.assertIn("validateReport(unwrapAgentResult(raw), isSarif)", self.js)
 
     def test_sarif_210_converted_and_unwrapped(self):
         self.assertIn('raw.version === "2.1.0"', self.js)
         self.assertIn("convertSarifToReport(raw)", self.js)
         self.assertIn(".sarif", self.html)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is needed for the JavaScript behavior test")
+    def test_sarif_does_not_invent_confidence_and_v2_remains_strict(self):
+        js = self.js.split('$("report-file").addEventListener', 1)[0]
+        checks = """
+const sarif = {version: "2.1.0", runs: [{results: [{message: {text: "Example"}}]}]};
+const imported = validateReport(unwrapAgentResult(sarif), true);
+if (imported.findings[0].confidence !== null) throw new Error("SARIF confidence was invented");
+let rejected = false;
+try { validateReport(imported); } catch { rejected = true; }
+if (!rejected) throw new Error("schema-v2 accepted missing confidence");
+imported.findings[0].confidence = 0.6;
+validateReport(imported);
+"""
+        subprocess.run(["node", "-e", js + checks], check=True, capture_output=True, text=True)
 
     def test_drag_and_drop_and_provenance_badges(self):
         self.assertIn('"dragover"', self.js)
