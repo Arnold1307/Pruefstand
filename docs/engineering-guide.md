@@ -29,3 +29,8 @@ Prüfstand ist eine KI-gestützte Review-Pipeline für Merge Requests. Das Repos
 4. Nutze die Skill-Checkliste unter [`.agents/skills/`](../.agents/skills/) für Dokumentationspflege; wende die bestehende Projektprüfung aus README/CLAUDE an.
 5. Prüfe Links, Tests und `git diff --check`. Eine UI-Aufnahme ist ein Report-Beispiel, keine Login-Aufnahme und kein Beleg für einen externen Modellaufruf.
 
+## Git-Historie und Pull Requests
+
+Für freigegebene Historienbereinigungen gilt die lokale
+[Checkliste](../.agents/skills/git-historienbereinigung/SKILL.md): Zugangsdaten zuerst
+sperren oder rotieren, Referenzen und Sicherungen prüfen und GitHub-PR-Refs gesondert behandeln.
