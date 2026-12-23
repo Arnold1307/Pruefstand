@@ -1,0 +1,36 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+eval-result.json
+pruefstand.diff
+pruefstand-report.json
+pruefstand-change.md
+*.sarif
+*.egg-info/
+build/
+dist/
+
+# Ausgefüllte Umgebungsdateien (Vorlagen: env-dev.example, env-prod.example)
+env-dev
+env-prod
+
+# Täglich erzeugte Replay-Ausgaben (Baseline 2026-11-10.json und latest.json bleiben versioniert)
+eval/replay/out/*.json
+!eval/replay/out/2026-11-10.json
+!eval/replay/out/latest.json
+
+# Geheimnisse gehören nie ins Repo
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
