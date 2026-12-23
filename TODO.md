@@ -4,6 +4,16 @@ Quelle: `C:\Develop\SDLC\Projektuebersicht.docx`, Kapitel 8 und 9. Die Nummern e
 
 Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festgelegt. Die ausführliche Reifegradbewertung und die nächsten Umsetzungsschritte stehen in [`ROADMAP.md`](ROADMAP.md).
 
+## Offen nach der Action-Überarbeitung (22.12.2026)
+
+- [ ] Live-Lauf in einem fremden Test-Repository: Pull Request, Fork, flacher Checkout, Markdown-Spec. Lokal nachgestellt, auf GitHub nicht gelaufen.
+- [x] Spec und Architekturregeln in der Action aus dem Ziel-Branch lesen.
+- [x] Bei `push` den ganzen Push prüfen, nicht nur den letzten Commit.
+- [ ] Secrets finden, die ein Commit einfügt und ein späterer im selben Bereich wieder entfernt (Prüfung je Commit).
+- [x] Wirkungslose Eingabe `github-token` entfernt.
+- [ ] Versions-Tag veröffentlichen, damit Teams nicht `@main` einbinden.
+- [ ] Entscheidung: Sollen kritische Kriterien ohne Test standardmäßig blockieren? Betrifft D8.
+
 ## Vorrang aus Kapitel 8
 
 - [ ] An echte Merge Requests anschließen: GitLab-API, LLM-Aufruf, gelabelter Eval-Datensatz, CI-Test in einer isolierten GitLab-Instanz.

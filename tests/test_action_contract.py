@@ -95,11 +95,17 @@ class GitHubActionContractTests(unittest.TestCase):
         self.assertRegex(self.content, r"runs:\s*(\n\s+)?using:\s*['\"]?composite['\"]?")
 
     def test_declares_core_inputs_and_outputs(self):
-        for expected_input in ("command", "github-token", "sarif-output", "step-summary"):
+        for expected_input in ("command", "sarif-output", "step-summary"):
             self.assertIn(f"{expected_input}:", self.content, f"Input '{expected_input}' must be declared")
 
         for expected_output in ("sarif-path", "report-path", "change-doc-path", "gate-passed"):
             self.assertIn(f"{expected_output}:", self.content, f"Output '{expected_output}' must be declared")
+
+
+    def test_action_takes_no_token(self):
+        # Der Diff kommt aus dem Checkout. Ein Token, das nichts bewirkt, wird nicht verlangt.
+        self.assertNotIn("github-token", self.content)
+        self.assertNotIn("GITHUB_TOKEN", self.content)
 
 
 class ActionRunnerTests(unittest.TestCase):
@@ -163,7 +169,8 @@ class ActionRunnerTests(unittest.TestCase):
             diff_file.write_text("--- a/f.py\n+++ b/f.py\n@@ -0,0 +1 @@\n+x = 1\n", encoding="utf-8")
             sarif_file = tmppath / "out.sarif"
             with self.assertRaises(SystemExit) as cm:
-                main(["--diff-file", str(diff_file), "--sarif-output", str(sarif_file), "--command", "scan"])
+                main(["--diff-file", str(diff_file), "--sarif-output", str(sarif_file), "--command", "scan",
+                      "--report-output", str(tmppath / "r.json"), "--change-doc-output", str(tmppath / "c.md")])
             self.assertEqual(cm.exception.code, 0)
             self.assertTrue(sarif_file.is_file())
 

@@ -19,6 +19,23 @@ Zuordnung der Befehlsnamen: `pruefstand-agent` = `python -m pruefstand.agent_cli
 
 ---
 
+## UC-0: Lückenlos vom Kriterium zum Release (Haupt-Anwendungsfall)
+
+> Als Release-Verantwortliche möchte ich für jeden Merge sehen, welche Kriterien ein Test nennt und was nicht
+> geprüft wurde, damit ich eine Auditfrage aus dem Bericht beantworte statt aus dem Gedächtnis.
+
+**Wer:** Tech Lead oder QS in einem Team, das KI-generierten Code einsetzt und Freigaben belegen will.
+
+1. SpecLab exportiert die freigegebene Spec `SPEC-21` als `factory-spec.md`.
+2. Ein Test nennt `SPEC-21#AK-1`.
+3. Die Action prüft den Pull Request und zeigt Kriterien ohne Test sowie nicht gelaufene Prüfungen.
+4. Nach dem Merge schreibt sie den Eintrag in `reviews.json`.
+5. ReleaseProof baut daraus den Nachweis für das Release.
+
+**Abnahme:** Ein Checkout ohne Historie meldet Exit 2 statt grün. Eine Spec im Pull Request belegt sich nicht
+selbst. Eine ausgefallene Prüfung erzeugt keinen Eintrag. Tests: `tests/test_action_trust.py`,
+`tests/test_release_evidence.py`.
+
 ## UC-1: Diff lokal vor dem Push prüfen (ohne Modell)
 
 **Wer:** Entwickler vor dem Merge Request.

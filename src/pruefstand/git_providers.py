@@ -168,6 +168,8 @@ _REF = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/@{}~^-]{0,199}$")
 # Neutralise repository-controlled git features that could execute programs:
 # external diff drivers, textconv filters, fsmonitor hooks and pagers.
 _SAFE_GIT = ("git", "-c", "core.fsmonitor=false", "-c", "diff.external=", "-c", "core.pager=cat",
+             # User settings that change the diff format would hide files from the parser.
+             "-c", "diff.noprefix=false", "-c", "diff.mnemonicPrefix=false", "-c", "core.quotePath=false",
              "--no-pager")
 
 
@@ -199,6 +201,15 @@ class LocalGitProvider(GitProvider):
         if len(completed.stdout) > limit:
             raise ValueError(f"git {args[0]} output exceeds {limit} bytes")
         return completed.stdout.decode("utf-8", errors="replace")
+
+    def read_base_file(self, path: str, *, limit: int = 200_000) -> str | None:
+        """Text of a file as it is in the base; ``None`` if the base does not have it.
+
+        ``path`` is relative to the repository root, with forward slashes. An unknown base raises.
+        """
+        if not self._git("--literal-pathspecs", "ls-tree", "--full-tree", self.base, "--", path).strip():
+            return None
+        return self._git("cat-file", "blob", f"{self.base}:{path}", limit=limit)
 
     def get_merge_request(self) -> MergeRequest:
         sha = self._git("rev-parse", "--verify", "HEAD^{commit}").strip()

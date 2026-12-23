@@ -10,10 +10,6 @@ inputs:
     description: 'Auszuführender Befehl: review, describe, improve, compliance oder scan'
     required: false
     default: 'review'
-  github-token:
-    description: 'GitHub-Token für Read-Only API-Zugriff (Standard: github.token)'
-    required: false
-    default: ${{ github.token }}
   diff-file:
     description: 'Pfad zu einer vorgefertigten Diff-Datei (optional)'
     required: false
@@ -35,11 +31,11 @@ inputs:
     required: false
     default: 'pruefstand-change.md'
   spec-path:
-    description: 'Pfad zur factory-spec/v1 JSON-Spezifikation (optional)'
+    description: 'Pfad zur factory-spec/v1 (Markdown-Export aus SpecLab oder JSON). Im Pull Request gilt die Fassung im Ziel-Branch. Ohne Angabe kein Anforderungsabgleich'
     required: false
     default: ''
   architecture-path:
-    description: 'Pfad zur architecture.toml Konfiguration (optional)'
+    description: 'Pfad zur architecture.toml. Im Pull Request gilt die Fassung im Ziel-Branch (optional)'
     required: false
     default: ''
   step-summary:
@@ -47,9 +43,17 @@ inputs:
     required: false
     default: 'true'
   fail-on-findings:
-    description: 'Workflow fehlschlagen lassen, wenn blockierende Sicherheitsbefunde vorliegen (true/false)'
+    description: 'Workflow fehlschlagen lassen, wenn das Gate nicht bestanden ist (true/false). Eine nicht mögliche Prüfung schlägt immer fehl'
     required: false
     default: 'false'
+  block-on-critical-criteria:
+    description: 'Gate auch bei kritischen Akzeptanzkriterien ohne Test nicht bestehen (true/false)'
+    required: false
+    default: 'false'
+  reviews-output:
+    description: 'Bei push: Datei mit dem Review-Eintrag für ReleaseProof (--reviews). Leer = keine'
+    required: false
+    default: ''
 
 outputs:
   sarif-path:
@@ -68,12 +72,19 @@ outputs:
 runs:
   using: 'composite'
   steps:
+    # Nur für Markdown-Specs nötig. --target, damit die Python-Umgebung des Teams unverändert bleibt.
+    - name: 'Install factory-spec parser'
+      if: inputs.spec-path != ''
+      shell: bash
+      run: |
+        py="$(command -v python3 || command -v python)"
+        "$py" -m pip install --quiet --disable-pip-version-check --no-deps --target "$RUNNER_TEMP/pruefstand-deps" \
+          "https://github.com/Arnold1307/sdlc-contracts/archive/f67012d98f45f46f5fcc43d960b05bf5303a74cb.zip#subdirectory=python"
     - name: 'Run Prüfstand Review & Security Gate'
       id: run-pruefstand
       shell: bash
       env:
-        PYTHONPATH: ${{ github.action_path }}/src
-        GITHUB_TOKEN: ${{ inputs.github-token }}
+        PRUEFSTAND_SRC: ${{ github.action_path }}/src
         INPUT_COMMAND: ${{ inputs.command }}
         INPUT_DIFF_FILE: ${{ inputs.diff-file }}
         INPUT_CONFIG_PATH: ${{ inputs.config-path }}
@@ -84,5 +95,10 @@ runs:
         INPUT_ARCHITECTURE_PATH: ${{ inputs.architecture-path }}
         INPUT_STEP_SUMMARY: ${{ inputs.step-summary }}
         INPUT_FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings }}
+        INPUT_BLOCK_ON_CRITICAL_CRITERIA: ${{ inputs.block-on-critical-criteria }}
+        INPUT_REVIEWS_OUTPUT: ${{ inputs.reviews-output }}
       run: |
-        python3 -m pruefstand.action_runner || python -m pruefstand.action_runner
+        py="$(command -v python3 || command -v python)"
+        "$py" -c 'import sys; sys.exit(sys.version_info < (3, 12) and "Prüfstand braucht Python 3.12 oder neuer (actions/setup-python).")'
+        sep="$("$py" -c 'import os; print(os.pathsep)')"
+        PYTHONPATH="$PRUEFSTAND_SRC$sep$RUNNER_TEMP/pruefstand-deps" "$py" -m pruefstand.action_runner
