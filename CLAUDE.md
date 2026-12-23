@@ -42,6 +42,17 @@ PYTHONPATH=src python -m pruefstand.eval_cli             # Smoke-Eval, Precision
 
 Unter PowerShell `$env:PYTHONPATH = "src"` setzen; ohne lokales Python im gepinnten Container (Befehl in `README.md`). `python3` ist auf dem Windows-Host nur der Store-Platzhalter und blockiert – nicht aufrufen. Änderungen an `web/` brauchen grüne Frontend-Vertragstests. Neue Funktionen in `CHANGELOG.md` und der passenden Datei unter `docs/` nachtragen.
 
+## Agenten und Skills für diesen Code
+
+Vor dem Start die passende Datei lesen; Claude Code lädt sie selbst.
+
+| Datei | Wofür |
+|---|---|
+| [`pruefstand-befehl`](.claude/skills/pruefstand-befehl/SKILL.md) | Skill: Befehl oder Werkzeug von Prüfstand ergänzen oder ändern |
+| [`pruefstand-eval-fall`](.claude/skills/pruefstand-eval-fall/SKILL.md) | Skill: Eval- oder Replay-Fall für Prüfstand anlegen |
+| [`pruefstand-berichtsvertrag`](.claude/skills/pruefstand-berichtsvertrag/SKILL.md) | Skill: Berichtsformat von Prüfstand ändern |
+| [`pruefstand-sperren-reviewer`](.claude/agents/pruefstand-sperren-reviewer.md) | Agent: Prüft Prüfstand-Änderungen gegen die harten Regeln |
+
 ## Bezug zu anderen Projekten
 
 Prüfstand ist der einzige Review-Weg im SDLC-Portfolio (Pontix wurde am 12.12.2026 entfernt). Prüfstand soll Befunde künftig an ACTOR zurückmelden und Team-Regeln aus company-mcp und Wissen aus company-brain als Prüfkontext nutzen (siehe `TODO.md` und `MVP_DECISION.md`).
