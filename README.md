@@ -56,7 +56,7 @@ python -m pruefstand.agent_cli --local --checklist examples/compliance-checklist
 ```
 
 Die Einstiegspunkte sind in `pyproject.toml` hinterlegt (`pruefstand-agent`,
-`pruefstand-scan`, `pruefstand-action`, …); eine Paketinstallation ist bisher nicht getestet.
+`pruefstand-scan`, `pruefstand-action`, …) und per `pip install` getestet.
 
 ## GitHub Action in 5 Minuten
 

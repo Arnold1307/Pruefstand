@@ -2,7 +2,7 @@
 
 Quelle: `C:\Develop\SDLC\Projektuebersicht.docx`, Kapitel 8 und 9. Die Nummern entsprechen der Reihenfolge aus Abschnitt 9.3 (1 = zuerst). Die Einordnung ist eine Einschätzung.
 
-Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festgelegt. Die ausführliche Reifegradbewertung und die nächsten Umsetzungsschritte stehen in [`ROADMAP.md`](ROADMAP.md).
+Die verbindliche Systemgrenze ist in [`MVP_DECISION.md`](MVP_DECISION.md) festgelegt. Die ausführliche Reifegradbewertung und die nächsten Umsetzungsschritte stehen in [`ROADMAP.md`](ROADMAP.md). Stand lokale Tests (29.12.2026): **410 passed, 85 subtests passed**.
 
 ## Offen nach der Action-Überarbeitung (22.12.2026)
 
