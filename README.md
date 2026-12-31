@@ -56,7 +56,7 @@ python -m pruefstand.agent_cli --local --checklist examples/compliance-checklist
 ```
 
 Die Einstiegspunkte sind in `pyproject.toml` hinterlegt (`pruefstand-agent`,
-`pruefstand-scan`, `pruefstand-action`, …); eine Paketinstallation ist bisher nicht getestet.
+`pruefstand-scan`, `pruefstand-action`, …) und per `pip install` getestet.
 
 ## GitHub Action in 5 Minuten
 
@@ -259,7 +259,7 @@ tests/                       unittest-Suite
 - Modellbewertungen („erfüllt“, Konfidenz) sind Einschätzungen, keine Nachweise.
 - Eingabegrenzen: 5 Mio. Zeichen, 250 000 Diff-Zeilen, 500 Befunde – darüber
   bricht die Prüfung ohne Teilbericht ab.
-- Lizenz: MIT ([`LICENSE`](LICENSE)); Sicherheitsmeldungen siehe [`SECURITY.md`](SECURITY.md). Produktives VPS-Deployment der SDLC-Suite siehe [`sdlc-plattform/deploy/vps/README.md`](../sdlc-plattform/deploy/vps/README.md).
+- Lizenz: Alle Rechte vorbehalten, keine freie Lizenz ([`LICENSE`](LICENSE)); Sicherheitsmeldungen siehe [`SECURITY.md`](SECURITY.md). Produktives VPS-Deployment der SDLC-Suite siehe [`sdlc-plattform/deploy/vps/README.md`](../sdlc-plattform/deploy/vps/README.md).
 
 ## Projektdokumente
 

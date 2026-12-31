@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650" role="img" aria-labelledby="title desc">
+  <title id="title">Prüfstand runner and web architecture</title>
+  <desc id="desc">CLI, GitHub Action, or GitLab CI invokes a read-only runner. The runner reads a diff, scans and validates it, optionally uses a configured model, and writes report artifacts. A separate static web page loads reports locally without network access.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#71819b"/></marker>
+    <style>
+      text{font-family:Segoe UI,Arial,sans-serif;fill:#edf3ff}.title{font-size:27px;font-weight:700}.sub{font-size:14px;fill:#b8c5d8}.head{font-size:17px;font-weight:700}.body{font-size:13px;fill:#d2dceb}.tiny{font-size:12px;fill:#bdc9dc}.box{fill:#172438;stroke:#435675;stroke-width:1.5}.input{fill:#153047;stroke:#45a2c2}.runner{fill:#272543;stroke:#8b83df}.check{fill:#18392f;stroke:#55bd92}.artifact{fill:#3a2c20;stroke:#e1a34f}.web{fill:#173246;stroke:#50a5c1}.optional{fill:#3c292a;stroke:#c2767f}.line{stroke:#71819b;stroke-width:2;fill:none;marker-end:url(#arrow)}.dashed{stroke-dasharray:6 6}
+    </style>
+  </defs>
+  <rect width="1120" height="650" rx="18" fill="#0c1422"/>
+  <text x="44" y="52" class="title">Prüfstand · Runner produces reports; web UI reads them locally</text>
+  <text x="44" y="78" class="sub">Read-only analysis pipeline · deterministic checks precede any explicitly enabled model call.</text>
+
+  <rect x="42" y="126" width="220" height="115" rx="14" class="input"/>
+  <text x="65" y="158" class="head">Invocation</text>
+  <text x="65" y="185" class="body">CLI · GitHub Action</text>
+  <text x="65" y="208" class="body">GitLab CI · local script</text>
+  <path d="M262 184H310" class="line"/>
+
+  <rect x="320" y="106" width="350" height="380" rx="17" class="runner"/>
+  <text x="348" y="141" class="head">Python runner · src/pruefstand</text>
+  <rect x="350" y="163" width="290" height="64" rx="10" class="input"/>
+  <text x="371" y="190" class="body">Read-only source adapters</text><text x="371" y="211" class="tiny">Diff file · local Git · provider API</text>
+  <rect x="350" y="249" width="290" height="80" rx="10" class="check"/>
+  <text x="371" y="278" class="body">Parse, normalize and bound input</text><text x="371" y="302" class="tiny">Deterministic secret scan · policy gates</text>
+  <rect x="350" y="351" width="290" height="64" rx="10" class="optional"/>
+  <text x="371" y="378" class="body">Optional model-assisted tools</text><text x="371" y="400" class="tiny">Opt-in · secret gate · explicit source approval</text>
+  <rect x="350" y="433" width="290" height="36" rx="8" fill="#202c43" stroke="#64758e"/>
+  <text x="369" y="457" class="tiny">Validate findings against report contract</text>
+
+  <rect x="750" y="128" width="325" height="136" rx="14" class="artifact"/>
+  <text x="777" y="161" class="head">Review artifacts</text>
+  <text x="777" y="190" class="body">Markdown / JSON / SARIF</text>
+  <text x="777" y="215" class="body">Step summary · handoff files</text>
+  <text x="777" y="240" class="tiny">No MR writes or suggestion application</text>
+  <path d="M670 204H742" class="line"/>
+
+  <rect x="748" y="336" width="326" height="168" rx="15" class="web"/>
+  <text x="774" y="369" class="head">Static web/ report viewer</text>
+  <text x="774" y="400" class="body">web/index.html · app.js · styles.css</text>
+  <text x="774" y="426" class="body">User selects a local JSON report</text>
+  <text x="774" y="454" class="tiny">Browser-only display · no backend/network</text>
+  <text x="774" y="478" class="tiny">Separate from the Python runner process</text>
+  <path d="M912 264V328" class="line"/>
+  <text x="925" y="302" class="tiny">open report file</text>
+
+  <rect x="42" y="324" width="220" height="121" rx="14" class="box"/>
+  <text x="65" y="357" class="head">Optional providers</text>
+  <text x="65" y="384" class="body">GitLab / GitHub APIs</text>
+  <text x="65" y="407" class="tiny">Read-only credentials</text>
+  <text x="65" y="428" class="tiny">Disabled unless configured</text>
+  <path d="M262 384H310" class="line"/>
+
+  <text x="44" y="555" class="sub">Trust boundary: reports may contain review data; providers and model transfer are opt-in and separately gated.</text>
+  <text x="44" y="584" class="tiny">Tests use synthetic fixtures and a fake model handler; live services are not required for the standard suite.</text>
+</svg>

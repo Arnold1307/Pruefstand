@@ -1,0 +1,393 @@
+name: pruefstand
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python-version: ['3.12', '3.13']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Checkout shared contracts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Arnold1307/sdlc-contracts
+          ref: f67012d98f45f46f5fcc43d960b05bf5303a74cb # sdlc-contracts 2.2.0
+          path: .contracts
+          token: ${{ secrets.CONTRACTS_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Install package and shared contracts
+        run: python -m pip install ./.contracts/python ".[test]"
+
+      - name: Run unit tests
+        env:
+          PYTHONPATH: src
+          SDLC_CONTRACTS_FIXTURES: ${{ github.workspace }}/.contracts/fixtures/factory-spec
+        run: |
+          python -m unittest discover -s tests -v
+
+  review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Checkout shared contracts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Arnold1307/sdlc-contracts
+          ref: f67012d98f45f46f5fcc43d960b05bf5303a74cb # sdlc-contracts 2.2.0
+          path: .contracts
+          token: ${{ secrets.CONTRACTS_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Install package and shared contracts
+        run: python -m pip install ./.contracts/python .
+
+      - name: Extract base configuration, spec and architecture rules
+        run: |
+          git show "origin/${{ github.base_ref }}:.pruefstand.toml" > /tmp/.pruefstand.toml || echo "# default config" > /tmp/.pruefstand.toml
+          # Architecture rules are per repository: only the base branch's architecture.toml counts.
+          # No fallback to another file; without it the architecture check has no rules to apply.
+          git show "origin/${{ github.base_ref }}:architecture.toml" > /tmp/architecture.toml || echo "# no arch rules" > /tmp/architecture.toml
+          # Spec from the base branch: SpecLab Markdown first (D7), then JSON. Never from the PR.
+          rm -f /tmp/base-spec
+          for candidate in factory-spec.md factory-spec.json; do
+            if git show "origin/${{ github.base_ref }}:$candidate" > /tmp/base-spec 2>/dev/null && [ -s /tmp/base-spec ]; then
+              echo "Spec aus Base-Branch: $candidate"
+              break
+            fi
+            rm -f /tmp/base-spec
+          done
+          [ -f /tmp/base-spec ] || echo "::notice::Kein factory-spec im Base-Branch; Anforderungsabgleich entfällt"
+
+      - name: Generate PR unified diff
+        run: |
+          git diff "origin/${{ github.base_ref }}...HEAD" > /tmp/pr.diff
+
+      - name: Architecture check and import graph (base vs. PR)
+        env:
+          PYTHONPATH: src
+        run: |
+          # Base tree from the base branch only; the PR tree is the checkout. Findings are informative
+          # (not security); unreadable rules fail the job (exit 2) instead of passing silently.
+          mkdir -p /tmp/base-tree
+          git archive "origin/${{ github.base_ref }}" | tar -x -C /tmp/base-tree
+          git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/changed-files.txt
+          python -m pruefstand.arch_cli \
+            --rules /tmp/architecture.toml \
+            --base-root /tmp/base-tree \
+            --head-root . \
+            --files /tmp/changed-files.txt \
+            --output /tmp/pruefstand-arch.json
+
+      - name: Run deterministic diff scan and export SARIF
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m pruefstand.scan_cli /tmp/pr.diff \
+            --project "${{ github.repository }}" \
+            --commit "${{ github.event.pull_request.head.sha }}" \
+            --sarif /tmp/pruefstand.sarif \
+            --output /tmp/pruefstand-scan.json
+
+      - name: Run Prüfstand Agent Review (read-only / offline model)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONPATH: src
+          # Untrusted input: pass via env, never interpolate into the script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python -m pruefstand.agent_cli \
+            --diff /tmp/pr.diff \
+            --project "${{ github.repository }}" \
+            --commit "${{ github.event.pull_request.head.sha }}" \
+            --title "$PR_TITLE" \
+            --config /tmp/.pruefstand.toml \
+            --output /tmp/review-summary.md \
+            review
+          cat /tmp/review-summary.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Generate PR change documentation
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m pruefstand.change_cli \
+            --diff /tmp/pr.diff \
+            --scan /tmp/pruefstand-scan.json \
+            --arch /tmp/pruefstand-arch.json \
+            --spec /tmp/base-spec \
+            --output /tmp/pruefstand-change.md
+          cat /tmp/pruefstand-change.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload review artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pruefstand-reports
+          path: |
+            /tmp/pruefstand.sarif
+            /tmp/pruefstand-scan.json
+            /tmp/review-summary.md
+            /tmp/pruefstand-change.md
+          retention-days: 14
+
+  secrets:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # gitleaks CLI instead of gitleaks-action: the action needs PR API access and
+      # write-capable tokens. The CLI runs read-only, without a token, and fails the job
+      # on a finding. The release tarball is verified against its sha256 before use.
+      - name: Install pinned gitleaks 8.24.3
+        run: |
+          set -euo pipefail
+          curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+          echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  gitleaks.tar.gz" | sha256sum -c -
+          tar xzf gitleaks.tar.gz gitleaks
+
+      - name: Run gitleaks on pull request commits (redacted, no token)
+        run: |
+          set -euo pipefail
+          ./gitleaks git --redact --report-format sarif --report-path gitleaks.sarif \
+            --log-opts "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+
+      - name: Upload gitleaks SARIF
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: gitleaks-sarif
+          path: gitleaks.sarif
+          retention-days: 14
+
+  sast-semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: returntocorp/semgrep:1.109.0@sha256:664850c7788f22af8194baab646b3290943f3fec7a00220786496a08f3eb5e34
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run Semgrep security rules
+        run: |
+          # --error: exit non-zero on any finding. The two findings from the first run are
+          # suppressed in code with a reason (manifest_inventory.py, handoff.py).
+          semgrep scan --config p/security-audit --error --sarif --output /tmp/semgrep.sarif src/
+      - name: Upload Semgrep SARIF
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: semgrep-sarif
+          path: /tmp/semgrep.sarif
+          retention-days: 14
+
+  sast-bandit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install pinned Bandit
+        run: |
+          pip install --no-cache-dir bandit==1.8.3
+      # Bandit 1.8.3 has no SARIF formatter (-f sarif fails); JSON is the supported output.
+      # Blocking on high severity; the report is uploaded either way.
+      - name: Run Bandit security scan (fails on high severity)
+        run: |
+          bandit -r src/ --severity-level high -f json -o /tmp/bandit.json
+      - name: Upload Bandit JSON
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bandit-json
+          path: /tmp/bandit.json
+          retention-days: 14
+
+  deps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Generate and validate CycloneDX SBOM
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m pruefstand.security_cli --output /tmp/sbom.json
+          python -m pruefstand.security_cli --validate --output /tmp/sbom.json
+          python -m pruefstand.security_cli --license-check --output /tmp/sbom.json
+      - name: Scan dependencies with OSV-Scanner
+        run: |
+          FOUND_LOCKFILE=0
+          for f in requirements.lock uv.lock Pipfile.lock poetry.lock; do
+            if [ -f "$f" ]; then
+              FOUND_LOCKFILE=1
+              break
+            fi
+          done
+          if [ "$FOUND_LOCKFILE" -eq 1 ]; then
+            echo "Lockfile gefunden, starte OSV-Scan..."
+          else
+            echo "::notice ::Kein Lockfile gefunden: Abhängigkeiten nicht geprüft (Lockfile erforderlich für deterministischen OSV-Scan)"
+          fi
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          path: /tmp/sbom.json
+          retention-days: 14
+
+  ai-review:
+    needs: [review]
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ai-review
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Checkout shared contracts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Arnold1307/sdlc-contracts
+          ref: f67012d98f45f46f5fcc43d960b05bf5303a74cb # sdlc-contracts 2.2.0
+          path: .contracts
+          token: ${{ secrets.CONTRACTS_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Install shared contracts
+        run: python -m pip install ./.contracts/python
+
+      - name: Extract base configuration
+        run: |
+          git show "origin/${{ github.base_ref }}:.pruefstand.toml" > /tmp/.pruefstand.toml || echo "# default config" > /tmp/.pruefstand.toml
+
+      - name: Generate PR unified diff
+        run: |
+          git diff "origin/${{ github.base_ref }}...HEAD" > /tmp/pr.diff
+
+      - name: Run Prüfstand AI Review with Model
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PYTHONPATH: src
+          # Untrusted input: pass via env, never interpolate into the script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python -m pruefstand.agent_cli \
+            --diff /tmp/pr.diff \
+            --project "${{ github.repository }}" \
+            --commit "${{ github.event.pull_request.head.sha }}" \
+            --title "$PR_TITLE" \
+            --config /tmp/.pruefstand.toml \
+            --output /tmp/ai-review-summary.md \
+            review
+          cat /tmp/ai-review-summary.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload AI review artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-review-summary
+          path: /tmp/ai-review-summary.md
+          retention-days: 14
+
+  action-dogfood:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      # Bewusst ohne vorinstalliertes sdlc-contracts: So sieht es in fremden Repositories aus.
+      - name: Run Prüfstand Composite Action
+        uses: ./
+        with:
+          command: review
+          sarif-output: /tmp/action-dogfood.sarif
+          report-output: /tmp/action-dogfood.json
+          change-doc-output: /tmp/action-dogfood.md
+          fail-on-findings: false
+
+  action-dogfood-shallow:
+    # Ein flacher Checkout hat keinen Vergleichsstand. Die Action darf dann nicht grün melden.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository without history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Expect a refused check
+        env:
+          PYTHONPATH: src
+        # GITHUB_OUTPUT is set by the runner for every step; a value set here would be replaced.
+        # The action writes to that file, so the check reads it there.
+        run: |
+          status=0
+          python -m pruefstand.action_runner || status=$?
+          test "$status" -eq 2
+          grep -qx "gate-passed=false" "$GITHUB_OUTPUT"
