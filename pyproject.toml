@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pruefstand-prototype"
+version = "1.0.0"
+description = "Read-only prototype for diff scanning and structured review integrations"
+requires-python = ">=3.12"
+dependencies = ["sdlc-contracts>=2.0,<3"]
+
+[project.optional-dependencies]
+test = ["jsonschema>=4.26,<5"]
+otel = [
+    "opentelemetry-sdk>=1.46,<2",
+    "opentelemetry-exporter-otlp>=1.46,<2",
+]
+
+[project.scripts]
+pruefstand = "pruefstand.cli:main"
+pruefstand-scan = "pruefstand.scan_cli:main"
+pruefstand-eval = "pruefstand.eval_cli:main"
+pruefstand-integrated = "pruefstand.integrated_cli:main"
+pruefstand-sbom = "pruefstand.security_cli:main"
+pruefstand-regression-eval = "pruefstand.regression_eval:main"
+pruefstand-regression-run = "pruefstand.regression_run_cli:main"
+pruefstand-handoff = "pruefstand.handoff_cli:main"
+pruefstand-feedback = "pruefstand.feedback_cli:main"
+pruefstand-rule-proposals = "pruefstand.proposal_cli:main"
+pruefstand-submit-proposals = "pruefstand.proposal_submit:main"
+pruefstand-agent = "pruefstand.agent_cli:main"
+pruefstand-spec = "pruefstand.spec_cli:main"
+pruefstand-action = "pruefstand.action_runner:main"
+pruefstand-release-evidence = "pruefstand.release_evidence:main"
+pruefstand-replay = "pruefstand.replay:main"
+pruefstand-brain-review = "pruefstand.brain_review:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pruefstand = ["settings/*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

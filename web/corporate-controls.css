@@ -1,0 +1,32 @@
+:root {
+  --field-line: #7C899B;
+  --focus-ring: rgba(12, 92, 171, 0.35);
+  --control-radius: 8px;
+}
+
+.filter-controls input,
+.filter-controls select,
+.finding-feedback select,
+.finding-feedback textarea {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.filter-controls input:focus-visible,
+.filter-controls select:focus-visible,
+.finding-feedback select:focus-visible,
+.finding-feedback textarea:focus-visible {
+  border-color: var(--teal);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.button {
+  min-height: 44px;
+  border-radius: var(--control-radius);
+}

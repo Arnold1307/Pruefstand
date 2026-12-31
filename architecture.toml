@@ -1,0 +1,23 @@
+# Architectural boundaries and import rules for Prüfstand pipeline verification
+version = 1
+
+[[rules]]
+rule_id = "no-integrations-in-domain"
+path_patterns = ["src/pruefstand/domain/**", "src/pruefstand/report.py"]
+forbidden_imports = ["pruefstand.integrations", "urllib.request", "http.client"]
+message = "Domain model must not depend directly on network transports or integrations"
+severity = "high"
+
+[[rules]]
+rule_id = "no-cli-in-core"
+path_patterns = ["src/pruefstand/report.py", "src/pruefstand/sarif.py"]
+forbidden_imports = ["pruefstand.agent_cli", "pruefstand.scan_cli"]
+message = "Core report generators must not import CLI layer"
+severity = "high"
+
+[[rules]]
+rule_id = "no-network-in-offline-scanners"
+path_patterns = ["src/pruefstand/arch_check.py", "src/pruefstand/spec_coverage.py", "src/pruefstand/license_policy.py"]
+forbidden_imports = ["urllib.request", "http.client", "socket"]
+message = "Offline scanners must execute without network calls"
+severity = "critical"
