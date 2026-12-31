@@ -1,0 +1,7 @@
+# Geprüfte Testwerte und ein Hash, keine echten Zugangsdaten (PR #18, freigegeben von Arnold am 31.12.2026).
+9439e5fdb77506cb514a36cf738ba931cde16a42:eval/regression/baseline.jsonl:generic-api-key:1
+9439e5fdb77506cb514a36cf738ba931cde16a42:tests/test_agent.py:generic-api-key:202
+9439e5fdb77506cb514a36cf738ba931cde16a42:tests/test_brain_review.py:gitlab-pat:125
+9439e5fdb77506cb514a36cf738ba931cde16a42:tests/test_external_findings.py:github-pat:11
+9439e5fdb77506cb514a36cf738ba931cde16a42:tests/test_integrations.py:generic-api-key:252
+9439e5fdb77506cb514a36cf738ba931cde16a42:tests/test_report.py:generic-api-key:152
